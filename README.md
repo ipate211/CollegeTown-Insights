@@ -1,46 +1,35 @@
-# [Your site's title]
+# CollegeTown Insights
 
-## Start here (delete this section before you submit)
-
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
-
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
-
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
-
-| Path | What it is |
-|---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
-| `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
-
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
+CollegeTown Insights is a responsive, data-driven website for exploring home sales in college towns. This first development round establishes four working navigation sections and presents analysis for questions Q1–Q3.
 
 ## What this site is for
 
-_Replace this line with your site's question and audience, or a short description of the site._
+The site introduces the College-town home sales dataset and compares sale prices across 18 cities and towns near 11 university campuses. The overview includes dataset summary cards and reserved space for a map and visitor filters. Analysis completed so far is based on the full dataset and is not affected by those future filters.
 
 ## Live site
 
-https://your-username.github.io/your-repo-name/
+https://ipate211.github.io/CollegeTown-Insights/
+
+The GitHub Pages workflow publishes the repository root. The live site is available after the Pages deployment runs.
 
 ## Data notes
 
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
+The source is `data/college_town_home_sales.csv`, containing 35,442 completed sales collected in March 2026. The CSV and other original dataset formats are unchanged. The site reads the generated summary file `data/college_town_home_sales_analysis.json`; rebuild it from the repository root with `python scripts/build_analysis.py`.
+
+The generator uses Python's standard library and reads CSV fields as text. It treats each unique `listing_id` as a sale, never deduplicates by street address, and groups cities by the pair `city` and `state`. The analysis columns (`city`, `state`, `sale_price`, and `university`) are complete in the dataset; the script stops with an explicit error if one is missing or malformed. Missing values in other fields do not affect these questions.
+
+- **Overview:** all 35,442 sales; overall median uses prices from $10,000 through $5,000,000 inclusive; cities are distinct city/state pairs and campus areas are distinct `university` values.
+- **Q1:** city median sale price among prices from $10,000 through $5,000,000 inclusive. Davis, CA ranks highest at $889,000.
+- **Q2:** mean and median use every recorded sale price, without a price restriction. Gap = (mean − median) ÷ median × 100. Athens, GA has the largest gap, 32.8046% ($491,376.90 mean and $370,000 median). Its nine prices outside the standard range include four above $5 million, including a source-reported $81.51 million sale. This upper tail pulls up the mean; source-reported prices are not independently verified against county records.
+- **Q3:** each city's all-row mean rank is compared with its valid-price-only mean rank; rank 1 is highest, and ties share a rank. Athens falls from 9th to 11th, Madison rises from 10th to 9th, and State College rises from 11th to 10th. The other 15 cities keep their ranks.
+
+There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking.
+
+Q4–Q5, Q6–Q10, the map, interactive filters, P1, and P2 are reserved for later development rounds. The question analysis is computed from all rows under each question's specified price rules.
 
 ## Tools we used
 
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+GitHub Copilot was the coding agent. The site uses plain HTML, CSS, and JavaScript, custom SVG ranked/grouped bar charts and a slope chart, and DM Sans / DM Serif Display from Google Fonts. The data generator uses Python's standard library. No build step is required; GitHub Pages publishes the files as committed.
 
 ## Citation
 
@@ -48,4 +37,4 @@ College-town home sales dataset, version 1.0 (2026). University of Illinois-Delo
 
 ## Who did what
 
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
+The project owner specified the analysis and website requirements. GitHub Copilot implemented the site foundation, analysis generator, and validation.
