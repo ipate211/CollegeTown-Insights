@@ -26,7 +26,7 @@ body {
   line-height: 1.55;
 }
 
-button, select { font: inherit; }
+button, select, input { font: inherit; }
 
 .page-shell {
   width: min(1180px, calc(100% - 48px));
@@ -300,6 +300,38 @@ h1 em { color: var(--purple); font-style: normal; }
 
 .muted-copy { margin: 12px 0 13px; color: var(--muted); font-size: 11px; }
 .filter-label { display: block; margin: 8px 0 4px; color: #514a5e; font-size: 10px; font-weight: 600; }
+.control-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 12px 56px;
+}
+.control-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.control-field { min-width: 0; }
+.control-field label {
+  display: block;
+  margin: 0 0 5px;
+  color: #514a5e;
+  font-size: 11px;
+  font-weight: 600;
+}
+.control-field select, .control-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #dcd4e8;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+}
+.control-field select:focus-visible, .control-field input:focus-visible {
+  outline: 3px solid #bca9de;
+  outline-offset: 2px;
+}
+.interactive-chart svg { min-width: 740px; }
+.interactive-chart .chart-axis-label { font-size: 10px; }
+.chart-empty { margin: 15px 0 0; color: var(--muted); font-size: 12px; }
 .filters-card select {
   width: 100%;
   min-height: 35px;
@@ -389,6 +421,11 @@ h1 em { color: var(--purple); font-style: normal; }
 .chart-bar-low { fill: #357a64; }
 .chart-bar-standard { fill: #a993d4; }
 .chart-bar-tied-extrema { fill: #8d70bb; }
+.chart-bar-interactive { fill: #a993d4; }
+.chart-bar-interactive.is-leader { fill: #6543a5; }
+.chart-bar-interactive.is-fastest { fill: #357a64; }
+.chart-bar-month { fill: #8d70bb; }
+.chart-bar-distance { fill: #7251ad; }
 .key-fast { background: var(--green); }
 
 .table-wrap { margin-top: 13px; overflow-x: auto; }
@@ -479,6 +516,9 @@ td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; 
   .metric-footnote { font-size: 9px; }
   .map-card, .filters-card { padding: 15px; }
   .question-section { margin: 22px 0 35px; }
+  .control-grid { margin-left: 0; }
+  .control-grid-two { grid-template-columns: 1fr; }
+  .control-field label { font-size: 10px; }
   .question-heading { gap: 9px; }
   .question-number { flex-basis: 38px; min-width: 38px; height: 31px; font-size: 11px; }
   .question-heading h3 { font-size: 15px; line-height: 1.35; }

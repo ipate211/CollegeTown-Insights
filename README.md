@@ -1,10 +1,10 @@
 # CollegeTown Insights
 
-CollegeTown Insights is a responsive, data-driven website for exploring home sales in college towns. The first development round established four working navigation sections and Q1–Q3; this round adds Q4–Q6.
+CollegeTown Insights is a responsive, data-driven website for exploring home sales in college towns. The first development round established four working navigation sections and Q1–Q3; subsequent rounds add Q4–Q10.
 
 ## What this site is for
 
-The site introduces the College-town home sales dataset and compares sale prices across 18 cities and towns near 11 university campuses. The overview includes dataset summary cards and reserved space for a map and visitor filters. Analysis completed so far is based on the full dataset and is not affected by those future filters.
+The site introduces the College-town home sales dataset and compares sale prices across 18 cities and towns near 11 university campuses. The overview includes dataset summary cards and reserved space for a map and global visitor filters. Q1–Q6 use fixed full-dataset analyses; Q7–Q10 recalculate independently from each question's controls.
 
 ## Live site
 
@@ -14,7 +14,7 @@ The GitHub Pages workflow publishes the repository root. The live site is availa
 
 ## Data notes
 
-The source is `data/college_town_home_sales.csv`, containing 35,442 completed sales collected in March 2026. The CSV and other original dataset formats are unchanged. The site reads the generated summary file `data/college_town_home_sales_analysis.json`; rebuild it from the repository root with `python scripts/build_analysis.py`.
+The source is `data/college_town_home_sales.csv`, containing 35,442 completed sales collected in March 2026. The CSV and other original dataset formats are unchanged. The site reads the generated file `data/college_town_home_sales_analysis.json`; rebuild it from the repository root with `python scripts/build_analysis.py`. Alongside the Q1–Q6 summaries, that file contains only the nine source fields needed for Q7–Q10, allowing those questions to recalculate in the browser without loading the full CSV.
 
 The generator uses Python's standard library and reads CSV fields as text. It treats each unique `listing_id` as a sale, never deduplicates by street address, and groups cities by the pair `city` and `state`. The analysis columns (`city`, `state`, `sale_price`, and `university`) are complete in the dataset; the script stops with an explicit error if one is missing or malformed. Missing date and tax values are excluded from the Q4–Q6 calculations that require them, never treated as zero.
 
@@ -25,14 +25,18 @@ The generator uses Python's standard library and reads CSV fields as text. It tr
 - **Q4:** valid-price medians are grouped by `university` and the year in `sale_date`. The University of Illinois Urbana-Champaign has the largest increase, 7.5510% ($245,000 in 2024 to $263,500 in 2025). The University of North Carolina at Chapel Hill decreased 4.6309%, and the University of California, Davis decreased 1.6667%. Each year's median uses prices from $10,000 to $5,000,000 inclusive.
 - **Q5:** days on market = `contract_date` − `list_date`, using valid-price sales with both dates and nonnegative durations. Zero-day and long durations are retained; missing dates are not treated as zero. The University of Georgia is slowest at 27 days (2,278 eligible sales). The fastest median is a four-way tie at 7 days: University of Illinois Urbana-Champaign (2,868 sales), University of Michigan (2,448), University of Virginia (2,049), and University of Wisconsin-Madison (4,628).
 - **Q6:** eligible rows have a valid sale price and annual tax greater than $0 but less than 10% of that row's price. Burden is the ratio of eligible tax totals to eligible sale-price totals, not the average of row percentages. The University of Illinois Urbana-Champaign is highest at 1.9298% ($19,456,633 tax / $1,008,225,786 sale price; 3,636 records); Purdue University is lowest at 0.6301% ($8,969,536 / $1,423,523,850; 4,405 records).
+- **Q7:** the exact bedroom count is user-selected. City/state medians and eligible counts use sale prices from $10,000 to $5,000,000 inclusive; the written answer identifies every city tied for the lowest median, and the ranked chart/table show every qualifying city.
+- **Q8:** user-entered minimum and maximum prices are inclusive and are additionally restricted to the standard $10,000–$5,000,000 range. Days on market is `contract_date` minus `list_date`; both dates must be valid, negative durations are excluded, and zero-day and long durations are retained. City medians and eligible counts update with the selected range; reversed, invalid, and empty ranges are reported.
+- **Q9:** the selected city/state pair and year control monthly counts of every row with a valid `sale_date`, without a sale-price restriction. All twelve months appear, including zero-count months, and every month tied for the maximum is named.
+- **Q10:** the selected campus, inclusive maximum budget, and minimum bedroom count filter rows that also meet the standard $10,000–$5,000,000 price scope. The answer reports all eligible sales and the subset with valid `miles_to_campus` values; only that valid-distance subset contributes to the median and one-mile-bin chart. Distances are straight-line, not driving distances.
 
 There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking. Q4 has no tied largest increase; Q5's fastest median is shared by four campus areas; Q6 has no tied extremes.
 
-Q7–Q10, the map, interactive filters, P1, and P2 are reserved for later development rounds. The question analysis is computed from rows selected by each question's stated price, date, and tax rules.
+The interactive map, global filters, and project insights P1–P2 remain reserved for later development rounds. Q7–Q10 controls do not change the fixed Q1–Q6 results.
 
 ## Tools we used
 
-GitHub Copilot was the coding agent. The site uses plain HTML, CSS, and JavaScript, custom SVG ranked/grouped bar charts and a slope chart, and DM Sans / DM Serif Display from Google Fonts. The data generator uses Python's standard library. No build step is required; GitHub Pages publishes the files as committed.
+GitHub Copilot was the coding agent. The site uses plain HTML, CSS, and JavaScript, custom SVG ranked/grouped charts, a slope chart, and DM Sans / DM Serif Display from Google Fonts. The data generator uses Python's standard library. No build step is required; GitHub Pages publishes the files as committed.
 
 ## Citation
 

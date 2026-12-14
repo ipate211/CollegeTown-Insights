@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the static, reproducible Q1-Q6 analysis used by the site."""
+"""Build the static, reproducible Q1-Q10 analysis data used by the site."""
 
 import csv
 import json
@@ -59,6 +59,7 @@ def main():
     prices_by_campus_year = defaultdict(list)
     days_on_market_by_campus = defaultdict(list)
     tax_totals_by_campus = defaultdict(lambda: {"tax": Decimal(0), "price": 0, "count": 0})
+    interactive_sales = []
     universities = set()
     listing_ids = set()
     total_sales = 0
@@ -75,6 +76,8 @@ def main():
             "contract_date",
             "tax_annual_amount",
             "university",
+            "beds",
+            "miles_to_campus",
         }
         missing_columns = required - set(reader.fieldnames or [])
         if missing_columns:
@@ -103,6 +106,27 @@ def main():
             sale_date = parse_date(row["sale_date"], "sale_date", row_number)
             list_date = parse_date(row["list_date"], "list_date", row_number)
             contract_date = parse_date(row["contract_date"], "contract_date", row_number)
+            bedrooms_raw = row["beds"].strip()
+            if not bedrooms_raw:
+                raise ValueError(f"Missing beds on CSV row {row_number}")
+            try:
+                bedrooms = int(bedrooms_raw)
+            except ValueError as error:
+                raise ValueError(f"Invalid beds on CSV row {row_number}: {bedrooms_raw}") from error
+            miles_to_campus = parse_decimal(row["miles_to_campus"], "miles_to_campus", row_number)
+            interactive_sales.append(
+                [
+                    city,
+                    state,
+                    university,
+                    price,
+                    bedrooms,
+                    list_date.isoformat() if list_date else None,
+                    contract_date.isoformat() if contract_date else None,
+                    sale_date.isoformat() if sale_date else None,
+                    float(miles_to_campus) if miles_to_campus is not None else None,
+                ]
+            )
             valid_price = VALID_PRICE_MIN <= price <= VALID_PRICE_MAX
             if valid_price and sale_date and sale_date.year in (2024, 2025):
                 prices_by_campus_year[(university, sale_date.year)].append(price)
@@ -219,6 +243,21 @@ def main():
             "q4": "sale_date year; valid prices from $10,000 to $5,000,000 inclusive; percent change is (2025 median - 2024 median) / 2024 median * 100",
             "q5": "contract_date minus list_date in whole days; valid-price sales with both valid dates and nonnegative duration; zero-day durations are retained",
             "q6": "eligible rows have valid prices and tax_annual_amount > 0 and < 10% of that row's sale_price; burden is sum of eligible taxes / sum of eligible sale prices * 100",
+            "interactive_sales_fields": [
+                "city",
+                "state",
+                "university",
+                "sale_price",
+                "beds",
+                "list_date",
+                "contract_date",
+                "sale_date",
+                "miles_to_campus",
+            ],
+            "q7": "city/state median sale price and count for the selected exact bedroom count; sale prices from $10,000 to $5,000,000 inclusive",
+            "q8": "city/state median nonnegative contract_date minus list_date in the selected inclusive price range and standard valid-price range",
+            "q9": "monthly sale_date counts for the selected city/state and year; all prices are included",
+            "q10": "selected campus area, inclusive maximum budget, and minimum beds; only standard valid-price sales are eligible and only valid distances contribute to the median",
         },
         "overview": {
             "total_sales": total_sales,
@@ -229,7 +268,13 @@ def main():
         "cities": cities,
         "campus_areas": campus_areas,
     }
-    OUTPUT.write_text(json.dumps(result, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+    summary = json.dumps(result, indent=2, ensure_ascii=True)
+    compact_rows = ",\n".join(
+        f"    {json.dumps(row, separators=(',', ':'), ensure_ascii=True)}"
+        for row in interactive_sales
+    )
+    output = f'{summary[:-2]},\n  "interactive_sales": [\n{compact_rows}\n  ]\n}}\n'
+    OUTPUT.write_text(output, encoding="utf-8")
     print(f"Wrote {OUTPUT.relative_to(ROOT)} from {total_sales:,} sales across {len(cities)} cities.")
 
 
