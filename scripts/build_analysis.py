@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build the static, reproducible Q1-Q3 analysis used by the site."""
+"""Build the static, reproducible Q1-Q6 analysis used by the site."""
 
 import csv
 import json
 from collections import defaultdict
-from decimal import Decimal
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 
@@ -30,15 +31,51 @@ def competition_ranks(values):
     }
 
 
+def parse_date(value, column, row_number):
+    raw = value.strip()
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as error:
+        raise ValueError(f"Invalid {column} on CSV row {row_number}: {raw}") from error
+
+
+def parse_decimal(value, column, row_number):
+    raw = value.strip()
+    if not raw:
+        return None
+    try:
+        number = Decimal(raw)
+    except InvalidOperation as error:
+        raise ValueError(f"Invalid {column} on CSV row {row_number}: {raw}") from error
+    if not number.is_finite():
+        raise ValueError(f"Invalid {column} on CSV row {row_number}: {raw}")
+    return number
+
+
 def main():
     prices_by_city = defaultdict(list)
+    prices_by_campus_year = defaultdict(list)
+    days_on_market_by_campus = defaultdict(list)
+    tax_totals_by_campus = defaultdict(lambda: {"tax": Decimal(0), "price": 0, "count": 0})
     universities = set()
     listing_ids = set()
     total_sales = 0
 
     with SOURCE.open(newline="", encoding="utf-8-sig") as source:
         reader = csv.DictReader(source)
-        required = {"listing_id", "city", "state", "sale_price", "university"}
+        required = {
+            "listing_id",
+            "city",
+            "state",
+            "sale_price",
+            "sale_date",
+            "list_date",
+            "contract_date",
+            "tax_annual_amount",
+            "university",
+        }
         missing_columns = required - set(reader.fieldnames or [])
         if missing_columns:
             raise ValueError(f"CSV is missing required columns: {', '.join(sorted(missing_columns))}")
@@ -62,6 +99,29 @@ def main():
             prices_by_city[(city, state)].append(price)
             universities.add(university)
             total_sales += 1
+
+            sale_date = parse_date(row["sale_date"], "sale_date", row_number)
+            list_date = parse_date(row["list_date"], "list_date", row_number)
+            contract_date = parse_date(row["contract_date"], "contract_date", row_number)
+            valid_price = VALID_PRICE_MIN <= price <= VALID_PRICE_MAX
+            if valid_price and sale_date and sale_date.year in (2024, 2025):
+                prices_by_campus_year[(university, sale_date.year)].append(price)
+            if valid_price and list_date and contract_date:
+                duration = (contract_date - list_date).days
+                if duration >= 0:
+                    days_on_market_by_campus[university].append(duration)
+
+            tax_amount = parse_decimal(row["tax_annual_amount"], "tax_annual_amount", row_number)
+            if (
+                valid_price
+                and tax_amount is not None
+                and tax_amount > 0
+                and tax_amount < Decimal(price) / 10
+            ):
+                totals = tax_totals_by_campus[university]
+                totals["tax"] += tax_amount
+                totals["price"] += price
+                totals["count"] += 1
 
     all_means = {
         key: Decimal(sum(prices)) / len(prices)
@@ -116,6 +176,38 @@ def main():
         )
 
     cities.sort(key=lambda item: (-item["q1_median_valid"], item["label"]))
+    campus_areas = []
+    for university in sorted(universities):
+        median_2024 = prices_by_campus_year[(university, 2024)]
+        median_2025 = prices_by_campus_year[(university, 2025)]
+        median_2024 = median(median_2024) if median_2024 else None
+        median_2025 = median(median_2025) if median_2025 else None
+        percent_change = None
+        if median_2024 is not None and median_2025 is not None and median_2024 != 0:
+            percent_change = (median_2025 - median_2024) / median_2024 * 100
+
+        days = days_on_market_by_campus[university]
+        tax_totals = tax_totals_by_campus[university]
+        tax_burden = None
+        if tax_totals["price"]:
+            tax_burden = tax_totals["tax"] / tax_totals["price"] * 100
+        campus_areas.append(
+            {
+                "university": university,
+                "q4_median_2024": float(median_2024) if median_2024 is not None else None,
+                "q4_median_2025": float(median_2025) if median_2025 is not None else None,
+                "q4_valid_sales_2024": len(prices_by_campus_year[(university, 2024)]),
+                "q4_valid_sales_2025": len(prices_by_campus_year[(university, 2025)]),
+                "q4_percent_change": float(percent_change) if percent_change is not None else None,
+                "q5_median_days": float(median(days)) if days else None,
+                "q5_eligible_sales": len(days),
+                "q6_eligible_records": tax_totals["count"],
+                "q6_tax_total": float(tax_totals["tax"]),
+                "q6_sale_price_total": tax_totals["price"],
+                "q6_tax_burden_percent": float(tax_burden) if tax_burden is not None else None,
+            }
+        )
+
     result = {
         "definitions": {
             "valid_price_min": VALID_PRICE_MIN,
@@ -124,6 +216,9 @@ def main():
             "row_identity": "listing_id; no address-based deduplication",
             "q2": "all rows, including prices outside the standard valid-price range",
             "rank_method": "competition ranking, rank 1 is highest; tied values share rank",
+            "q4": "sale_date year; valid prices from $10,000 to $5,000,000 inclusive; percent change is (2025 median - 2024 median) / 2024 median * 100",
+            "q5": "contract_date minus list_date in whole days; valid-price sales with both valid dates and nonnegative duration; zero-day durations are retained",
+            "q6": "eligible rows have valid prices and tax_annual_amount > 0 and < 10% of that row's sale_price; burden is sum of eligible taxes / sum of eligible sale prices * 100",
         },
         "overview": {
             "total_sales": total_sales,
@@ -132,6 +227,7 @@ def main():
             "campus_areas": len(universities),
         },
         "cities": cities,
+        "campus_areas": campus_areas,
     }
     OUTPUT.write_text(json.dumps(result, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
     print(f"Wrote {OUTPUT.relative_to(ROOT)} from {total_sales:,} sales across {len(cities)} cities.")

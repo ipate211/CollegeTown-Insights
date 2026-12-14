@@ -206,23 +206,90 @@
           </div>
         </article>
 
-        <article class="question-placeholder">
-          <span class="question-number question-number-muted">Q4</span>
-          <div><h3>Question 4</h3><p>Coming in the next development round.</p></div>
+        <article class="question-section" aria-labelledby="q4-title">
+          <div class="question-heading">
+            <span class="question-number">Q4</span>
+            <div><h3 id="q4-title">How did median sale prices change from 2024 to 2025?</h3><p>Campus-area medians for valid-price sales, grouped by sale year</p></div>
+          </div>
+          <p class="answer-callout" id="q4-answer">Calculating year-over-year campus-area price changes…</p>
+          <div class="surface-card chart-card">
+            <div class="chart-heading">
+              <div><h4>Year-over-year median sale-price change</h4><p>2025 vs. 2024 · percentage change from each campus area's 2024 median</p></div>
+              <div class="chart-legend">
+                <span class="chart-key"><span class="key-swatch key-purple"></span> Increase</span>
+                <span class="chart-key"><span class="key-swatch key-down"></span> Decrease</span>
+              </div>
+            </div>
+            <div class="chart-frame chart-frame-campus" id="q4-chart" aria-label="Diverging bar chart of 2024 to 2025 median sale-price percentage change for all 11 campus areas"></div>
+          </div>
+          <div class="table-wrap surface-card">
+            <table>
+              <caption>Q4 — valid-price median sale prices and percentage change by campus area</caption>
+              <thead><tr><th scope="col">Campus area</th><th scope="col">2024 median</th><th scope="col">2025 median</th><th scope="col">Change</th></tr></thead>
+              <tbody id="q4-table"></tbody>
+            </table>
+          </div>
+          <p class="method-note">Sale year comes from <code>sale_date</code>. Each median includes only prices from $10,000 to $5,000,000, inclusive. Change = (2025 median − 2024 median) ÷ 2024 median × 100. A change is unavailable if either year's median is unavailable or the denominator is zero.</p>
         </article>
-        <article class="question-placeholder">
-          <span class="question-number question-number-muted">Q5</span>
-          <div><h3>Question 5</h3><p>Coming in the next development round.</p></div>
+
+        <article class="question-section" aria-labelledby="q5-title">
+          <div class="question-heading">
+            <span class="question-number">Q5</span>
+            <div><h3 id="q5-title">Which campus areas have the slowest and fastest market times?</h3><p>Median days from listing to accepted contract for valid-price sales</p></div>
+          </div>
+          <p class="answer-callout" id="q5-answer">Calculating campus-area days on market…</p>
+          <div class="surface-card chart-card">
+            <div class="chart-heading">
+              <div><h4>Median days on market by campus area</h4><p>Contract date minus list date · days</p></div>
+              <div class="chart-legend">
+                <span class="chart-key"><span class="key-swatch key-purple"></span> Slowest</span>
+                <span class="chart-key"><span class="key-swatch key-fast"></span> Fastest</span>
+              </div>
+            </div>
+            <div class="chart-frame chart-frame-campus" id="q5-chart" aria-label="Horizontal bar chart of median days on market for all 11 campus areas"></div>
+          </div>
+          <div class="table-wrap surface-card">
+            <table>
+              <caption>Q5 — median days on market and eligible sales by campus area</caption>
+              <thead><tr><th scope="col">Campus area</th><th scope="col">Median days</th><th scope="col">Eligible sales</th></tr></thead>
+              <tbody id="q5-table"></tbody>
+            </table>
+          </div>
+          <p class="method-note">Days on market = <code>contract_date</code> − <code>list_date</code>. Only sales with a valid-price sale and both valid dates are used. Negative durations are excluded; documented same-day (0-day) and long durations are retained. Missing dates are never treated as zero.</p>
         </article>
       </section>
 
       <section class="tab-panel" id="panel-q6-q10" role="tabpanel" aria-labelledby="tab-q6-q10" tabindex="0" hidden>
         <div class="section-heading">
           <div><p class="eyebrow">UP NEXT</p><h2>Questions 6–10</h2></div>
-          <p class="section-intro">These sections are reserved for the next analysis round.</p>
+          <p class="section-intro">Q6 is implemented; Q7–Q10 are reserved for a later development round.</p>
         </div>
         <div class="placeholder-grid">
-          <article class="question-placeholder"><span class="question-number question-number-muted">Q6</span><div><h3>Question 6</h3><p>Coming in a future development round.</p></div></article>
+          <article class="question-section question-section-q6" aria-labelledby="q6-title">
+            <div class="question-heading">
+              <span class="question-number">Q6</span>
+              <div><h3 id="q6-title">Which campus areas have the highest and lowest property-tax burden?</h3><p>Ratio of eligible annual property taxes to eligible sale prices</p></div>
+            </div>
+            <p class="answer-callout" id="q6-answer">Calculating campus-area property-tax burdens…</p>
+            <div class="surface-card chart-card">
+              <div class="chart-heading">
+                <div><h4>Property-tax burden by campus area</h4><p>Eligible annual tax total ÷ eligible sale-price total · percent</p></div>
+                <div class="chart-legend">
+                  <span class="chart-key"><span class="key-swatch key-purple"></span> Highest</span>
+                  <span class="chart-key"><span class="key-swatch key-fast"></span> Lowest</span>
+                </div>
+              </div>
+              <div class="chart-frame chart-frame-campus" id="q6-chart" aria-label="Horizontal bar chart of property-tax burden for all 11 campus areas"></div>
+            </div>
+            <div class="table-wrap surface-card">
+              <table>
+                <caption>Q6 — eligible totals, records, and tax burden by campus area</caption>
+                <thead><tr><th scope="col">Campus area</th><th scope="col">Eligible records</th><th scope="col">Annual tax total</th><th scope="col">Sale-price total</th><th scope="col">Tax burden</th></tr></thead>
+                <tbody id="q6-table"></tbody>
+              </table>
+            </div>
+            <p class="method-note">Eligible rows have a sale price from $10,000 to $5,000,000 inclusive, and annual tax greater than $0 but less than 10% of that row's sale price. Burden = sum of eligible annual taxes ÷ sum of eligible sale prices × 100; this is a ratio of sums, not an average of row percentages.</p>
+          </article>
           <article class="question-placeholder"><span class="question-number question-number-muted">Q7</span><div><h3>Question 7</h3><p>Coming in a future development round.</p></div></article>
           <article class="question-placeholder"><span class="question-number question-number-muted">Q8</span><div><h3>Question 8</h3><p>Coming in a future development round.</p></div></article>
           <article class="question-placeholder"><span class="question-number question-number-muted">Q9</span><div><h3>Question 9</h3><p>Coming in a future development round.</p></div></article>
