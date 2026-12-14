@@ -1,6 +1,6 @@
 # CollegeTown Insights
 
-CollegeTown Insights is a responsive, data-driven website for exploring home sales in college towns. This first development round establishes four working navigation sections and presents analysis for questions Q1–Q3.
+CollegeTown Insights is a responsive, data-driven website for exploring home sales in college towns. The first development round established four working navigation sections and Q1–Q3; this round adds Q4–Q6.
 
 ## What this site is for
 
@@ -16,16 +16,19 @@ The GitHub Pages workflow publishes the repository root. The live site is availa
 
 The source is `data/college_town_home_sales.csv`, containing 35,442 completed sales collected in March 2026. The CSV and other original dataset formats are unchanged. The site reads the generated summary file `data/college_town_home_sales_analysis.json`; rebuild it from the repository root with `python scripts/build_analysis.py`.
 
-The generator uses Python's standard library and reads CSV fields as text. It treats each unique `listing_id` as a sale, never deduplicates by street address, and groups cities by the pair `city` and `state`. The analysis columns (`city`, `state`, `sale_price`, and `university`) are complete in the dataset; the script stops with an explicit error if one is missing or malformed. Missing values in other fields do not affect these questions.
+The generator uses Python's standard library and reads CSV fields as text. It treats each unique `listing_id` as a sale, never deduplicates by street address, and groups cities by the pair `city` and `state`. The analysis columns (`city`, `state`, `sale_price`, and `university`) are complete in the dataset; the script stops with an explicit error if one is missing or malformed. Missing date and tax values are excluded from the Q4–Q6 calculations that require them, never treated as zero.
 
 - **Overview:** all 35,442 sales; overall median uses prices from $10,000 through $5,000,000 inclusive; cities are distinct city/state pairs and campus areas are distinct `university` values.
 - **Q1:** city median sale price among prices from $10,000 through $5,000,000 inclusive. Davis, CA ranks highest at $889,000.
 - **Q2:** mean and median use every recorded sale price, without a price restriction. Gap = (mean − median) ÷ median × 100. Athens, GA has the largest gap, 32.8046% ($491,376.90 mean and $370,000 median). Its nine prices outside the standard range include four above $5 million, including a source-reported $81.51 million sale. This upper tail pulls up the mean; source-reported prices are not independently verified against county records.
 - **Q3:** each city's all-row mean rank is compared with its valid-price-only mean rank; rank 1 is highest, and ties share a rank. Athens falls from 9th to 11th, Madison rises from 10th to 9th, and State College rises from 11th to 10th. The other 15 cities keep their ranks.
+- **Q4:** valid-price medians are grouped by `university` and the year in `sale_date`. The University of Illinois Urbana-Champaign has the largest increase, 7.5510% ($245,000 in 2024 to $263,500 in 2025). The University of North Carolina at Chapel Hill decreased 4.6309%, and the University of California, Davis decreased 1.6667%. Each year's median uses prices from $10,000 to $5,000,000 inclusive.
+- **Q5:** days on market = `contract_date` − `list_date`, using valid-price sales with both dates and nonnegative durations. Zero-day and long durations are retained; missing dates are not treated as zero. The University of Georgia is slowest at 27 days (2,278 eligible sales). The fastest median is a four-way tie at 7 days: University of Illinois Urbana-Champaign (2,868 sales), University of Michigan (2,448), University of Virginia (2,049), and University of Wisconsin-Madison (4,628).
+- **Q6:** eligible rows have a valid sale price and annual tax greater than $0 but less than 10% of that row's price. Burden is the ratio of eligible tax totals to eligible sale-price totals, not the average of row percentages. The University of Illinois Urbana-Champaign is highest at 1.9298% ($19,456,633 tax / $1,008,225,786 sale price; 3,636 records); Purdue University is lowest at 0.6301% ($8,969,536 / $1,423,523,850; 4,405 records).
 
-There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking.
+There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking. Q4 has no tied largest increase; Q5's fastest median is shared by four campus areas; Q6 has no tied extremes.
 
-Q4–Q5, Q6–Q10, the map, interactive filters, P1, and P2 are reserved for later development rounds. The question analysis is computed from all rows under each question's specified price rules.
+Q7–Q10, the map, interactive filters, P1, and P2 are reserved for later development rounds. The question analysis is computed from rows selected by each question's stated price, date, and tax rules.
 
 ## Tools we used
 

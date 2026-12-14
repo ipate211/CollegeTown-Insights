@@ -328,6 +328,7 @@ h1 em { color: var(--purple); font-style: normal; }
 .note-banner p { margin: 0; color: #5e536d; font-size: 11px; }
 
 .question-section { margin: 25px 0 42px; }
+.question-section-q6 { grid-column: 1 / -1; margin: 0; }
 .question-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 12px; }
 .question-number {
   display: inline-grid;
@@ -368,13 +369,27 @@ h1 em { color: var(--purple); font-style: normal; }
 .key-steady { background: #b7adca; }
 .chart-frame { position: relative; overflow-x: auto; margin-top: 12px; }
 .chart-frame svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.chart-frame-campus svg { min-width: 1000px; }
 .chart-axis-label { fill: #716a7d; font-family: "DM Sans", sans-serif; font-size: 10px; }
+.chart-axis-title { fill: #61596e; font-family: "DM Sans", sans-serif; font-size: 10px; font-weight: 600; }
+.chart-value-label { fill: #554d61; font-family: "DM Sans", sans-serif; font-size: 10px; font-variant-numeric: tabular-nums; }
+.chart-muted-label { fill: #827a8e; font-style: italic; }
 .chart-city-label { fill: #554d61; font-family: "DM Sans", sans-serif; font-size: 11px; }
 .chart-grid-line { stroke: #eeeaf3; stroke-width: 1; }
+.chart-zero-line { stroke: #a89bb8; stroke-width: 1.4; }
 .chart-bar-q1 { fill: #a993d4; }
 .chart-bar-q1.is-top { fill: #6543a5; }
 .chart-bar-mean { fill: #7251ad; }
 .chart-bar-median { fill: #c0afd9; }
+.chart-bar-campus { transition: opacity .16s ease; }
+.chart-bar-campus:hover { opacity: .78; }
+.chart-bar-increase, .chart-bar-high { fill: #6543a5; }
+.chart-bar-decrease { fill: #bd5b62; }
+.chart-bar-neutral { fill: #a993d4; }
+.chart-bar-low { fill: #357a64; }
+.chart-bar-standard { fill: #a993d4; }
+.chart-bar-tied-extrema { fill: #8d70bb; }
+.key-fast { background: var(--green); }
 
 .table-wrap { margin-top: 13px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -472,6 +487,7 @@ td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; 
   .chart-card { padding: 13px 10px 15px; }
   .chart-heading { flex-direction: column; gap: 8px; }
   .chart-legend { gap: 8px; }
+  .chart-frame-campus svg { min-width: 940px; }
   th, td { padding: 8px 10px; font-size: 10px; }
   .placeholder-grid, .insight-grid { grid-template-columns: 1fr; }
   .methods-card { grid-column: auto; }
