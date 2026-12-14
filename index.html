@@ -261,11 +261,10 @@
 
       <section class="tab-panel" id="panel-q6-q10" role="tabpanel" aria-labelledby="tab-q6-q10" tabindex="0" hidden>
         <div class="section-heading">
-          <div><p class="eyebrow">UP NEXT</p><h2>Questions 6–10</h2></div>
-          <p class="section-intro">Q6 is implemented; Q7–Q10 are reserved for a later development round.</p>
+          <div><p class="eyebrow">THE ANALYSIS</p><h2>Questions 6–10</h2></div>
+          <p class="section-intro">Explore Q7–Q10 with controls that recalculate each result from the source sales.</p>
         </div>
-        <div class="placeholder-grid">
-          <article class="question-section question-section-q6" aria-labelledby="q6-title">
+        <div class="question-section question-section-q6" aria-labelledby="q6-title">
             <div class="question-heading">
               <span class="question-number">Q6</span>
               <div><h3 id="q6-title">Which campus areas have the highest and lowest property-tax burden?</h3><p>Ratio of eligible annual property taxes to eligible sale prices</p></div>
@@ -289,12 +288,112 @@
               </table>
             </div>
             <p class="method-note">Eligible rows have a sale price from $10,000 to $5,000,000 inclusive, and annual tax greater than $0 but less than 10% of that row's sale price. Burden = sum of eligible annual taxes ÷ sum of eligible sale prices × 100; this is a ratio of sums, not an average of row percentages.</p>
-          </article>
-          <article class="question-placeholder"><span class="question-number question-number-muted">Q7</span><div><h3>Question 7</h3><p>Coming in a future development round.</p></div></article>
-          <article class="question-placeholder"><span class="question-number question-number-muted">Q8</span><div><h3>Question 8</h3><p>Coming in a future development round.</p></div></article>
-          <article class="question-placeholder"><span class="question-number question-number-muted">Q9</span><div><h3>Question 9</h3><p>Coming in a future development round.</p></div></article>
-          <article class="question-placeholder"><span class="question-number question-number-muted">Q10</span><div><h3>Question 10</h3><p>Coming in a future development round.</p></div></article>
         </div>
+        <article class="question-section" aria-labelledby="q7-title">
+          <div class="question-heading">
+            <span class="question-number">Q7</span>
+            <div><h3 id="q7-title">Which city has the lowest median sale price for a selected bedroom count?</h3><p>Valid-price sales from $10,000 to $5,000,000, inclusive</p></div>
+          </div>
+          <div class="control-grid">
+            <div class="control-field">
+              <label for="q7-beds">Exact number of bedrooms</label>
+              <input id="q7-beds" type="number" min="0" step="1" value="3" inputmode="numeric" aria-describedby="q7-answer">
+            </div>
+          </div>
+          <p class="answer-callout" id="q7-answer" role="status" aria-live="polite">Choose a bedroom count to calculate city medians.</p>
+          <div class="surface-card chart-card">
+            <div class="chart-heading"><div><h4>Median sale price by city</h4><p>Ranked from lowest to highest · counts are eligible sales</p></div></div>
+            <div class="chart-frame interactive-chart" id="q7-chart" role="img" aria-label="Ranked city median sale prices for the selected bedroom count"></div>
+          </div>
+          <div class="table-wrap surface-card">
+            <table>
+              <caption>Q7 — city median sale prices and eligible sales</caption>
+              <thead><tr><th scope="col">City</th><th scope="col">Eligible sales</th><th scope="col">Median sale price</th></tr></thead>
+              <tbody id="q7-table"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="question-section" aria-labelledby="q8-title">
+          <div class="question-heading">
+            <span class="question-number">Q8</span>
+            <div><h3 id="q8-title">Which city has the shortest days on market in a price range?</h3><p>Days on market = contract date minus listing date; nonnegative durations only</p></div>
+          </div>
+          <div class="control-grid control-grid-two">
+            <div class="control-field">
+              <label for="q8-min-price">Minimum sale price (inclusive)</label>
+              <input id="q8-min-price" type="number" step="any" inputmode="decimal" aria-describedby="q8-answer">
+            </div>
+            <div class="control-field">
+              <label for="q8-max-price">Maximum sale price (inclusive)</label>
+              <input id="q8-max-price" type="number" step="any" inputmode="decimal" aria-describedby="q8-answer">
+            </div>
+          </div>
+          <p class="answer-callout" id="q8-answer" role="status" aria-live="polite">Enter a price range to calculate city days on market.</p>
+          <div class="surface-card chart-card">
+            <div class="chart-heading"><div><h4>Median days on market by city</h4><p>All qualifying cities · median duration in calendar days</p></div></div>
+            <div class="chart-frame interactive-chart" id="q8-chart" role="img" aria-label="Ranked city median days on market for the selected inclusive price range"></div>
+          </div>
+          <div class="table-wrap surface-card">
+            <table>
+              <caption>Q8 — city median days on market and eligible sales</caption>
+              <thead><tr><th scope="col">City</th><th scope="col">Eligible sales with valid dates</th><th scope="col">Median days</th></tr></thead>
+              <tbody id="q8-table"></tbody>
+            </table>
+          </div>
+          <p class="method-note">Both dates must be valid. Negative durations are excluded; zero-day and long durations are retained. The selected inclusive range is additionally restricted to the standard $10,000–$5,000,000 price scope.</p>
+        </article>
+
+        <article class="question-section" aria-labelledby="q9-title">
+          <div class="question-heading">
+            <span class="question-number">Q9</span>
+            <div><h3 id="q9-title">How many sales closed each month?</h3><p>All recorded sales with a valid closing date, regardless of sale price</p></div>
+          </div>
+          <div class="control-grid control-grid-two">
+            <div class="control-field">
+              <label for="q9-city">City and state</label>
+              <select id="q9-city" aria-describedby="q9-answer"></select>
+            </div>
+            <div class="control-field">
+              <label for="q9-year">Sale year</label>
+              <select id="q9-year" aria-describedby="q9-answer"></select>
+            </div>
+          </div>
+          <p class="answer-callout" id="q9-answer" role="status" aria-live="polite">Choose a city and year to count monthly sales.</p>
+          <div class="surface-card chart-card">
+            <div class="chart-heading"><div><h4>Recorded sales by month</h4><p>January through December · months without sales are shown as zero</p></div></div>
+            <div class="chart-frame interactive-chart" id="q9-chart" role="img" aria-label="Monthly sale counts for the selected city and year"></div>
+          </div>
+        </article>
+
+        <article class="question-section" aria-labelledby="q10-title">
+          <div class="question-heading">
+            <span class="question-number">Q10</span>
+            <div><h3 id="q10-title">How far from campus are homes within a budget and bedroom threshold?</h3><p>Median straight-line distance among qualifying sales with a valid distance</p></div>
+          </div>
+          <div class="control-grid">
+            <div class="control-field">
+              <label for="q10-campus">University / campus area</label>
+              <select id="q10-campus" aria-describedby="q10-answer"></select>
+            </div>
+          </div>
+          <div class="control-grid control-grid-two">
+            <div class="control-field">
+              <label for="q10-budget">Maximum budget (inclusive)</label>
+              <input id="q10-budget" type="number" step="any" inputmode="decimal" aria-describedby="q10-answer">
+            </div>
+            <div class="control-field">
+              <label for="q10-min-beds">Minimum number of bedrooms</label>
+              <input id="q10-min-beds" type="number" min="0" step="1" inputmode="numeric" aria-describedby="q10-answer">
+            </div>
+          </div>
+          <p class="answer-callout" id="q10-answer" role="status" aria-live="polite">Choose a campus, budget, and minimum bedroom count to calculate distances.</p>
+          <div class="surface-card chart-card">
+            <div class="chart-heading"><div><h4>Qualifying sale distance distribution</h4><p>One-mile bins · only valid distances contribute to this chart</p></div></div>
+            <div class="chart-frame interactive-chart" id="q10-chart" role="img" aria-label="Distance distribution of qualifying sales for the selected campus, budget, and bedroom threshold"></div>
+          </div>
+          <p class="method-note">Eligible sales meet the selected campus, minimum bedrooms, inclusive budget, and standard $10,000–$5,000,000 sale-price scope. The median and chart use only those eligible sales with a valid <code>miles_to_campus</code> value; the answer reports both counts. Distance is straight-line, not driving distance.</p>
+        </article>
       </section>
 
       <section class="tab-panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" tabindex="0" hidden>
