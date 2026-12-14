@@ -82,44 +82,100 @@
           </article>
         </div>
 
-        <div class="future-grid">
-          <article class="surface-card map-card">
-            <div class="card-heading">
-              <div>
-                <p class="eyebrow">EXPLORE THE PLACES</p>
-                <h3>Campus-area map</h3>
+        <section class="explore-section" aria-labelledby="explore-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">MAKE IT YOUR VIEW</p><h2 id="explore-title">Explore the sales</h2></div>
+            <p class="section-intro">Combine location, time, price, home size, bedrooms, and basement status. Explore uses valid sale prices only.</p>
+          </div>
+          <div class="explore-layout">
+            <article class="surface-card explore-map-card">
+              <div class="card-heading">
+                <div><p class="eyebrow">18 CITIES & TOWNS</p><h3>Sales locations</h3></div>
+                <span class="map-legend"><span aria-hidden="true"></span> City location</span>
               </div>
-              <span class="coming-badge">NEXT ROUND</span>
-            </div>
-            <div class="map-placeholder">
-              <div class="map-lines" aria-hidden="true"></div>
-              <div class="map-placeholder-copy">
-                <span class="map-pin" aria-hidden="true"></span>
-                <strong>Interactive map coming soon</strong>
-                <span>Sales locations and campus areas will appear here.</span>
+              <p class="muted-copy" id="explore-map-help">Select a marker to filter to that city. Keyboard users can tab to a marker and press Enter or Space; the city selector is an equivalent alternative.</p>
+              <div id="explore-map" class="explore-map" role="region" aria-label="Map of the 18 cities in the dataset" aria-describedby="explore-map-help">
+                <p class="chart-empty">Loading city coordinates…</p>
               </div>
+            </article>
+
+            <article class="surface-card explore-controls-card">
+              <div class="card-heading"><div><p class="eyebrow">FILTERS</p><h3>Choose your criteria</h3></div></div>
+              <div class="explore-control-grid">
+                <div class="control-field">
+                  <label for="explore-city">City or town</label>
+                  <select id="explore-city" disabled><option value="">All cities</option></select>
+                </div>
+                <div class="control-field">
+                  <label for="explore-campus">Campus area</label>
+                  <select id="explore-campus" disabled><option value="">All campus areas</option></select>
+                </div>
+                <div class="control-field">
+                  <label for="explore-year">Sale year</label>
+                  <select id="explore-year" disabled><option value="">All years</option></select>
+                </div>
+                <div class="control-field">
+                  <label for="explore-beds">Exact bedrooms</label>
+                  <select id="explore-beds" disabled><option value="">Any bedroom count</option></select>
+                </div>
+                <div class="control-field">
+                  <label for="explore-price-min">Minimum sale price (inclusive)</label>
+                  <input id="explore-price-min" type="number" min="10000" max="5000000" step="1000" value="10000" inputmode="numeric" disabled>
+                </div>
+                <div class="control-field">
+                  <label for="explore-price-max">Maximum sale price (inclusive)</label>
+                  <input id="explore-price-max" type="number" min="10000" max="5000000" step="1000" value="5000000" inputmode="numeric" disabled>
+                </div>
+                <fieldset class="range-filter control-field">
+                  <legend>Living area (<code>living_area_sqft</code>)</legend>
+                  <div class="range-number-grid">
+                    <label for="explore-living-min">Minimum (sq ft)<input id="explore-living-min" type="number" step="1" inputmode="numeric" disabled></label>
+                    <label for="explore-living-max">Maximum (sq ft)<input id="explore-living-max" type="number" step="1" inputmode="numeric" disabled></label>
+                  </div>
+                  <div class="range-slider-grid">
+                    <label for="explore-living-min-range">Minimum living area<input id="explore-living-min-range" type="range" step="1" disabled></label>
+                    <label for="explore-living-max-range">Maximum living area<input id="explore-living-max-range" type="range" step="1" disabled></label>
+                  </div>
+                  <p class="filter-note">Inclusive bounds. Sales with missing living-area values are excluded.</p>
+                </fieldset>
+                <div class="control-field">
+                  <label for="explore-basement">Basement</label>
+                  <select id="explore-basement" disabled>
+                    <option value="any">Any</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="unknown">Unknown / not reported</option>
+                  </select>
+                </div>
+              </div>
+              <p class="filter-note">Explore statistics use sale prices from $10,000 to $5,000,000 inclusive, even when the selected price limits extend beyond that range.</p>
+              <button id="explore-copy-link" class="copy-link-button" type="button" disabled>Copy shareable link</button>
+              <span id="explore-copy-status" class="copy-status" role="status" aria-live="polite"></span>
+            </article>
+          </div>
+
+          <div id="explore-empty" class="explore-empty" role="status" aria-live="polite" hidden></div>
+          <div class="metric-grid explore-stat-grid" aria-label="Explore results" aria-live="polite">
+            <article class="metric-card"><span class="metric-label">QUALIFYING SALES</span><strong class="metric-value" id="explore-sales">—</strong><span class="metric-footnote">All active filters applied</span></article>
+            <article class="metric-card metric-card-accent"><span class="metric-label">MEDIAN SALE PRICE</span><strong class="metric-value" id="explore-median">—</strong><span class="metric-footnote">Valid-price sales only</span></article>
+            <article class="metric-card"><span class="metric-label">AVERAGE SALE PRICE</span><strong class="metric-value" id="explore-average">—</strong><span class="metric-footnote">Valid-price sales only</span></article>
+          </div>
+          <article class="surface-card chart-card explore-results-card">
+            <div class="chart-heading"><div><h3>Median sale price by city</h3><p>Only cities represented in the current filtered results · valid-price sales</p></div></div>
+            <div id="explore-city-chart" class="chart-frame" role="img" aria-label="Median sale price by city for current Explore filters"></div>
+            <div class="table-wrap">
+              <table>
+                <caption>Explore — median sale price by city</caption>
+                <thead><tr><th scope="col">City</th><th scope="col">Qualifying sales</th><th scope="col">Median sale price</th></tr></thead>
+                <tbody id="explore-city-table"></tbody>
+              </table>
             </div>
           </article>
-          <article class="surface-card filters-card">
-            <div class="card-heading">
-              <div>
-                <p class="eyebrow">MAKE IT YOUR VIEW</p>
-                <h3>Explore with filters</h3>
-              </div>
-              <span class="coming-badge">NEXT ROUND</span>
-            </div>
-            <p class="muted-copy">Choose a city, campus, or time period to explore the full dataset.</p>
-            <label class="filter-label" for="city-filter">City</label>
-            <select id="city-filter" disabled aria-disabled="true"><option>All cities</option></select>
-            <label class="filter-label" for="campus-filter">Campus area</label>
-            <select id="campus-filter" disabled aria-disabled="true"><option>All campus areas</option></select>
-            <p class="filter-note">Filters are reserved for a later development round.</p>
-          </article>
-        </div>
+        </section>
 
         <div class="note-banner">
           <span class="note-icon" aria-hidden="true">i</span>
-          <p>Every result on this page uses the complete dataset. The future visitor filters will not change Q1–Q6 answers.</p>
+          <p>Q1–Q6 always show full-dataset answers. Explore filters and the separate Q7–Q10 controls do not change those analyses or one another.</p>
         </div>
       </section>
 

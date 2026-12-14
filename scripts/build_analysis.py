@@ -78,6 +78,10 @@ def main():
             "university",
             "beds",
             "miles_to_campus",
+            "latitude",
+            "longitude",
+            "living_area_sqft",
+            "has_basement",
         }
         missing_columns = required - set(reader.fieldnames or [])
         if missing_columns:
@@ -114,6 +118,18 @@ def main():
             except ValueError as error:
                 raise ValueError(f"Invalid beds on CSV row {row_number}: {bedrooms_raw}") from error
             miles_to_campus = parse_decimal(row["miles_to_campus"], "miles_to_campus", row_number)
+            latitude = parse_decimal(row["latitude"], "latitude", row_number)
+            longitude = parse_decimal(row["longitude"], "longitude", row_number)
+            if latitude is None or longitude is None:
+                raise ValueError(f"Missing coordinates on CSV row {row_number}")
+            living_area_raw = row["living_area_sqft"].strip()
+            try:
+                living_area = int(living_area_raw) if living_area_raw else None
+            except ValueError as error:
+                raise ValueError(f"Invalid living_area_sqft on CSV row {row_number}: {living_area_raw}") from error
+            basement_raw = row["has_basement"].strip()
+            if basement_raw not in ("", "0", "1"):
+                raise ValueError(f"Invalid has_basement on CSV row {row_number}: {basement_raw}")
             interactive_sales.append(
                 [
                     city,
@@ -125,6 +141,10 @@ def main():
                     contract_date.isoformat() if contract_date else None,
                     sale_date.isoformat() if sale_date else None,
                     float(miles_to_campus) if miles_to_campus is not None else None,
+                    float(living_area) if living_area is not None else None,
+                    float(latitude),
+                    float(longitude),
+                    int(basement_raw) if basement_raw else None,
                 ]
             )
             valid_price = VALID_PRICE_MIN <= price <= VALID_PRICE_MAX
@@ -253,11 +273,16 @@ def main():
                 "contract_date",
                 "sale_date",
                 "miles_to_campus",
+                "living_area_sqft",
+                "latitude",
+                "longitude",
+                "has_basement",
             ],
             "q7": "city/state median sale price and count for the selected exact bedroom count; sale prices from $10,000 to $5,000,000 inclusive",
             "q8": "city/state median nonnegative contract_date minus list_date in the selected inclusive price range and standard valid-price range",
             "q9": "monthly sale_date counts for the selected city/state and year; all prices are included",
             "q10": "selected campus area, inclusive maximum budget, and minimum beds; only standard valid-price sales are eligible and only valid distances contribute to the median",
+            "explore": "interactive filters use source city, state, university, sale_date year, beds, sale_price, living_area_sqft, and has_basement; sale prices are restricted to $10,000–$5,000,000 inclusive; blank basement values remain unknown; map coordinates are city mean latitude and longitude",
         },
         "overview": {
             "total_sales": total_sales,
