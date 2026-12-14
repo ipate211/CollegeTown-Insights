@@ -4,7 +4,7 @@ CollegeTown Insights is a responsive, data-driven website for exploring home sal
 
 ## What this site is for
 
-The site introduces the College-town home sales dataset and compares sale prices across 18 cities and towns near 11 university campuses. The overview includes dataset summary cards and reserved space for a map and global visitor filters. Q1–Q6 use fixed full-dataset analyses; Q7–Q10 recalculate independently from each question's controls.
+The site introduces the College-town home sales dataset and compares sale prices across 18 cities and towns near 11 university campuses. The Overview includes an interactive Explore area with a coordinate-based city map, filters, summary statistics, and city median chart. Q1–Q6 use fixed full-dataset analyses; Q7–Q10 recalculate independently from each question's controls.
 
 ## Live site
 
@@ -14,7 +14,7 @@ The GitHub Pages workflow publishes the repository root. The live site is availa
 
 ## Data notes
 
-The source is `data/college_town_home_sales.csv`, containing 35,442 completed sales collected in March 2026. The CSV and other original dataset formats are unchanged. The site reads the generated file `data/college_town_home_sales_analysis.json`; rebuild it from the repository root with `python scripts/build_analysis.py`. Alongside the Q1–Q6 summaries, that file contains only the nine source fields needed for Q7–Q10, allowing those questions to recalculate in the browser without loading the full CSV.
+The source is `data/college_town_home_sales.csv`, containing 35,442 completed sales collected in March 2026. The CSV and other original dataset formats are unchanged. The site reads the generated file `data/college_town_home_sales_analysis.json`; rebuild it from the repository root with `python scripts/build_analysis.py`. Alongside the Q1–Q6 summaries, that file contains compact row-level data for Q7–Q10 and Explore, allowing the site to calculate interactive results in the browser without loading the full CSV. The added Explore values are `living_area_sqft`, `latitude`, `longitude`, and `has_basement`.
 
 The generator uses Python's standard library and reads CSV fields as text. It treats each unique `listing_id` as a sale, never deduplicates by street address, and groups cities by the pair `city` and `state`. The analysis columns (`city`, `state`, `sale_price`, and `university`) are complete in the dataset; the script stops with an explicit error if one is missing or malformed. Missing date and tax values are excluded from the Q4–Q6 calculations that require them, never treated as zero.
 
@@ -29,10 +29,11 @@ The generator uses Python's standard library and reads CSV fields as text. It tr
 - **Q8:** user-entered minimum and maximum prices are inclusive and are additionally restricted to the standard $10,000–$5,000,000 range. Days on market is `contract_date` minus `list_date`; both dates must be valid, negative durations are excluded, and zero-day and long durations are retained. City medians and eligible counts update with the selected range; reversed, invalid, and empty ranges are reported.
 - **Q9:** the selected city/state pair and year control monthly counts of every row with a valid `sale_date`, without a sale-price restriction. All twelve months appear, including zero-count months, and every month tied for the maximum is named.
 - **Q10:** the selected campus, inclusive maximum budget, and minimum bedroom count filter rows that also meet the standard $10,000–$5,000,000 price scope. The answer reports all eligible sales and the subset with valid `miles_to_campus` values; only that valid-distance subset contributes to the median and one-mile-bin chart. Distances are straight-line, not driving distances.
+- **Explore:** campus, city/state, sale year, exact bedroom count, inclusive user price limits, inclusive living-area bounds, and basement status combine as filters. Statistics and the city-median chart use only sales with prices from $10,000 through $5,000,000 inclusive; sales missing `living_area_sqft` are excluded. The map uses each city's mean source latitude and longitude and selects that city when a marker is activated. `has_basement` is coded `1` for Yes, `0` for No, and blank for Unknown. Filter selections are stored in the URL and can be copied, shared, or restored with browser Back and Forward navigation.
 
-There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking. Q4 has no tied largest increase; Q5's fastest median is shared by four campus areas; Q6 has no tied extremes.
+Explore filters do not affect Q1–Q6 or the independent Q7–Q10 controls. There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking. Q4 has no tied largest increase; Q5's fastest median is shared by four campus areas; Q6 has no tied extremes.
 
-The interactive map, global filters, and project insights P1–P2 remain reserved for later development rounds. Q7–Q10 controls do not change the fixed Q1–Q6 results.
+Project insights P1–P2 remain reserved for a later development round.
 
 ## Tools we used
 

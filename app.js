@@ -18,14 +18,25 @@ const INTERACTIVE_FIELD = {
   contractDate: 6,
   saleDate: 7,
   milesToCampus: 8,
+  livingAreaSqft: 9,
+  latitude: 10,
+  longitude: 11,
+  hasBasement: 12,
 };
 const VALID_PRICE_MIN = 10_000;
 const VALID_PRICE_MAX = 5_000_000;
+const EXPLORE_URL_KEYS = [
+  "city", "campus", "year", "beds", "priceMin", "priceMax",
+  "livingMin", "livingMax", "basement",
+];
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
 let interactiveSales = [];
+let exploreLocations = [];
+let exploreLivingBounds = { minimum: 0, maximum: 0 };
+let exploreHistoryEntryOpen = false;
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
@@ -421,6 +432,525 @@ function initializeInteractiveControls(campusAreas) {
   updateQ8();
   updateQ9();
   updateQ10();
+}
+
+function initializeExploreControls() {
+  const cityMap = new Map();
+  const years = new Set();
+  const bedrooms = new Set();
+  const livingAreas = [];
+  interactiveSales.forEach((row) => {
+    const city = row[INTERACTIVE_FIELD.city];
+    const state = row[INTERACTIVE_FIELD.state];
+    const key = `${city}\u001f${state}`;
+    if (!cityMap.has(key)) {
+      cityMap.set(key, {
+        city,
+        state,
+        key,
+        label: cityLabel(city, state),
+        latitudeTotal: 0,
+        longitudeTotal: 0,
+        coordinateCount: 0,
+        campuses: new Set(),
+      });
+    }
+    const location = cityMap.get(key);
+    location.latitudeTotal += row[INTERACTIVE_FIELD.latitude];
+    location.longitudeTotal += row[INTERACTIVE_FIELD.longitude];
+    location.coordinateCount += 1;
+    location.campuses.add(row[INTERACTIVE_FIELD.university]);
+    if (row[INTERACTIVE_FIELD.saleDate]) years.add(row[INTERACTIVE_FIELD.saleDate].slice(0, 4));
+    bedrooms.add(row[INTERACTIVE_FIELD.beds]);
+    const livingArea = row[INTERACTIVE_FIELD.livingAreaSqft];
+    if (Number.isFinite(livingArea)) livingAreas.push(livingArea);
+  });
+  exploreLocations = [...cityMap.values()]
+    .map((location) => ({
+      ...location,
+      latitude: location.latitudeTotal / location.coordinateCount,
+      longitude: location.longitudeTotal / location.coordinateCount,
+      campuses: [...location.campuses],
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  exploreLivingBounds = livingAreas.length
+    ? { minimum: Math.min(...livingAreas), maximum: Math.max(...livingAreas) }
+    : { minimum: 0, maximum: 0 };
+
+  const cityOptions = [
+    { value: "", label: "All cities" },
+    ...exploreLocations.map((location) => ({ value: location.key, label: location.label })),
+  ];
+  const campusNames = [...new Set(interactiveSales.map((row) => row[INTERACTIVE_FIELD.university]))].sort();
+  replaceSelectOptions(document.getElementById("explore-city"), cityOptions);
+  replaceSelectOptions(document.getElementById("explore-campus"), [
+    { value: "", label: "All campus areas" },
+    ...campusNames.map((campus) => ({ value: campus, label: campus })),
+  ]);
+  replaceSelectOptions(document.getElementById("explore-year"), [
+    { value: "", label: "All years" },
+    ...[...years].sort((a, b) => Number(a) - Number(b)).map((year) => ({ value: year, label: year })),
+  ]);
+  replaceSelectOptions(document.getElementById("explore-beds"), [
+    { value: "", label: "Any bedroom count" },
+    ...[...bedrooms].sort((a, b) => a - b).map((count) => ({ value: String(count), label: String(count) })),
+  ]);
+
+  const livingMin = document.getElementById("explore-living-min");
+  const livingMax = document.getElementById("explore-living-max");
+  const livingMinRange = document.getElementById("explore-living-min-range");
+  const livingMaxRange = document.getElementById("explore-living-max-range");
+  [livingMin, livingMax, livingMinRange, livingMaxRange].forEach((input) => {
+    input.min = String(exploreLivingBounds.minimum);
+    input.max = String(exploreLivingBounds.maximum);
+  });
+  livingMin.value = String(exploreLivingBounds.minimum);
+  livingMax.value = String(exploreLivingBounds.maximum);
+  livingMinRange.value = livingMin.value;
+  livingMaxRange.value = livingMax.value;
+
+  [
+    "explore-city", "explore-campus", "explore-year", "explore-beds",
+    "explore-price-min", "explore-price-max", "explore-living-min",
+    "explore-living-max", "explore-living-min-range", "explore-living-max-range",
+    "explore-basement", "explore-copy-link",
+  ].forEach((id) => { document.getElementById(id).disabled = false; });
+  restoreExploreFromUrl();
+}
+
+function getExploreState() {
+  return {
+    city: document.getElementById("explore-city").value,
+    campus: document.getElementById("explore-campus").value,
+    year: document.getElementById("explore-year").value,
+    beds: document.getElementById("explore-beds").value,
+    priceMin: document.getElementById("explore-price-min").value,
+    priceMax: document.getElementById("explore-price-max").value,
+    livingMin: document.getElementById("explore-living-min").value,
+    livingMax: document.getElementById("explore-living-max").value,
+    basement: document.getElementById("explore-basement").value,
+  };
+}
+
+function writeExploreUrl(mode = "replace") {
+  const url = new URL(window.location.href);
+  const state = getExploreState();
+  EXPLORE_URL_KEYS.forEach((key) => url.searchParams.set(key, state[key]));
+  const historyState = history.state && typeof history.state === "object" ? history.state : {};
+  if (mode === "push") {
+    history.pushState({ ...historyState, exploreFilters: true }, "", url);
+    exploreHistoryEntryOpen = false;
+  } else if (mode === "edit") {
+    if (exploreHistoryEntryOpen) {
+      history.replaceState({ ...historyState, exploreFilters: true }, "", url);
+    } else {
+      history.pushState({ ...historyState, exploreFilters: true }, "", url);
+      exploreHistoryEntryOpen = true;
+    }
+  } else {
+    history.replaceState({ ...historyState, exploreFilters: true }, "", url);
+  }
+}
+
+function readUrlNumber(params, key, minimum, maximum, fallback) {
+  const raw = params.get(key);
+  if (raw === null || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < minimum || value > maximum) return fallback;
+  return value;
+}
+
+function restoreExploreFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const validCities = new Set(exploreLocations.map((location) => location.key));
+  const city = validCities.has(params.get("city")) ? params.get("city") : "";
+  const campusSelect = document.getElementById("explore-campus");
+  const citySelect = document.getElementById("explore-city");
+  const campus = [...campusSelect.options].some((option) => option.value === params.get("campus"))
+    ? params.get("campus")
+    : "";
+  const yearSelect = document.getElementById("explore-year");
+  const year = [...yearSelect.options].some((option) => option.value === params.get("year"))
+    ? params.get("year")
+    : "";
+  const bedsSelect = document.getElementById("explore-beds");
+  const beds = [...bedsSelect.options].some((option) => option.value === params.get("beds"))
+    ? params.get("beds")
+    : "";
+  let priceMin = readUrlNumber(params, "priceMin", VALID_PRICE_MIN, VALID_PRICE_MAX, VALID_PRICE_MIN);
+  let priceMax = readUrlNumber(params, "priceMax", VALID_PRICE_MIN, VALID_PRICE_MAX, VALID_PRICE_MAX);
+  if (priceMin > priceMax) {
+    priceMin = VALID_PRICE_MIN;
+    priceMax = VALID_PRICE_MAX;
+  }
+  let livingMin = readUrlNumber(params, "livingMin", exploreLivingBounds.minimum, exploreLivingBounds.maximum, exploreLivingBounds.minimum);
+  let livingMax = readUrlNumber(params, "livingMax", exploreLivingBounds.minimum, exploreLivingBounds.maximum, exploreLivingBounds.maximum);
+  if (livingMin > livingMax) {
+    livingMin = exploreLivingBounds.minimum;
+    livingMax = exploreLivingBounds.maximum;
+  }
+  const basementOptions = new Set(["any", "yes", "no", "unknown"]);
+  const requestedBasement = params.get("basement");
+  const basement = basementOptions.has(requestedBasement) ? requestedBasement : "any";
+  const selectedLocation = exploreLocations.find((location) => location.key === city);
+  const cityCampusMismatch = selectedLocation && campus && !selectedLocation.campuses.includes(campus);
+
+  citySelect.value = cityCampusMismatch ? "" : city;
+  campusSelect.value = cityCampusMismatch ? "" : campus;
+  yearSelect.value = year;
+  bedsSelect.value = beds;
+  document.getElementById("explore-price-min").value = String(priceMin);
+  document.getElementById("explore-price-max").value = String(priceMax);
+  setExploreLivingValues(livingMin, livingMax);
+  document.getElementById("explore-basement").value = basement;
+  exploreHistoryEntryOpen = false;
+  applyExploreFilters();
+  writeExploreUrl("replace");
+}
+
+function setExploreLivingValues(minimum, maximum) {
+  const values = [
+    ["explore-living-min", minimum],
+    ["explore-living-min-range", minimum],
+    ["explore-living-max", maximum],
+    ["explore-living-max-range", maximum],
+  ];
+  values.forEach(([id, value]) => { document.getElementById(id).value = String(value); });
+}
+
+function applyExploreFilters() {
+  const state = getExploreState();
+  const minimumPrice = Number(state.priceMin);
+  const maximumPrice = Number(state.priceMax);
+  const minimumLiving = Number(state.livingMin);
+  const maximumLiving = Number(state.livingMax);
+  const cityParts = state.city ? state.city.split("\u001f") : null;
+  const beds = state.beds === "" ? null : Number(state.beds);
+  const matchingSales = interactiveSales.filter((row) => {
+    const price = row[INTERACTIVE_FIELD.price];
+    const livingArea = row[INTERACTIVE_FIELD.livingAreaSqft];
+    const saleDate = row[INTERACTIVE_FIELD.saleDate];
+    const basement = row[INTERACTIVE_FIELD.hasBasement];
+    return price >= VALID_PRICE_MIN
+      && price <= VALID_PRICE_MAX
+      && price >= minimumPrice
+      && price <= maximumPrice
+      && livingArea !== null
+      && livingArea >= minimumLiving
+      && livingArea <= maximumLiving
+      && (!cityParts || (row[INTERACTIVE_FIELD.city] === cityParts[0] && row[INTERACTIVE_FIELD.state] === cityParts[1]))
+      && (!state.campus || row[INTERACTIVE_FIELD.university] === state.campus)
+      && (!state.year || saleDate?.startsWith(`${state.year}-`))
+      && (beds === null || row[INTERACTIVE_FIELD.beds] === beds)
+      && (state.basement === "any"
+        || (state.basement === "yes" && basement === 1)
+        || (state.basement === "no" && basement === 0)
+        || (state.basement === "unknown" && basement === null));
+  });
+  renderExploreResults(matchingSales);
+  renderExploreMap(matchingSales);
+}
+
+function renderExploreResults(rows) {
+  const count = rows.length;
+  document.getElementById("explore-sales").textContent = integer.format(count);
+  const empty = document.getElementById("explore-empty");
+  const chart = document.getElementById("explore-city-chart");
+  const table = document.getElementById("explore-city-table");
+  table.replaceChildren();
+  if (!count) {
+    document.getElementById("explore-median").textContent = "Not available";
+    document.getElementById("explore-average").textContent = "Not available";
+    empty.hidden = false;
+    empty.textContent = "No sales match all current filters. Adjust one or more selections to see results.";
+    showChartMessage("explore-city-chart", "No qualifying sales for the current filters.");
+    return;
+  }
+  empty.hidden = true;
+  const prices = rows.map((row) => row[INTERACTIVE_FIELD.price]);
+  const saleMedian = median(prices);
+  const average = prices.reduce((total, price) => total + price, 0) / count;
+  document.getElementById("explore-median").textContent = formatCurrency(saleMedian);
+  document.getElementById("explore-average").textContent = formatCurrency(average);
+
+  const summaries = cityGroups(rows, (row) => row[INTERACTIVE_FIELD.price])
+    .sort((a, b) => b.median - a.median || a.label.localeCompare(b.label));
+  summaries.forEach((city) => addRow(table, [
+    [city.label, ""],
+    [integer.format(city.count), "numeric"],
+    [formatCurrency(city.median), "numeric"],
+  ]));
+  renderExploreCityChart(summaries);
+}
+
+function renderExploreCityChart(cities) {
+  if (!cities.length) {
+    showChartMessage("explore-city-chart", "No qualifying sales for the current filters.");
+    return;
+  }
+  const container = document.getElementById("explore-city-chart");
+  const width = 980;
+  const left = 230;
+  const plotWidth = 640;
+  const top = 40;
+  const rowGap = 25;
+  const height = top + rowGap * cities.length + 30;
+  const maximum = Math.max(...cities.map((city) => city.median));
+  const domain = maximum > 0 ? maximum * 1.12 : 1;
+  const svg = svgElement("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-label": `Median sale price by city for ${integer.format(cities.reduce((sum, city) => sum + city.count, 0))} qualifying sales`,
+  });
+  const title = svgElement("title");
+  title.textContent = "Median sale price by city for current Explore filters";
+  svg.append(title);
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const x = left + (tick / 4) * plotWidth;
+    svg.append(svgElement("line", {
+      x1: x,
+      y1: top - 12,
+      x2: x,
+      y2: height - 19,
+      class: "chart-grid-line",
+    }));
+    addSvgText(svg, formatCurrency((domain * tick) / 4), {
+      x,
+      y: top - 19,
+      "text-anchor": tick === 0 ? "start" : tick === 4 ? "end" : "middle",
+      class: "chart-axis-label",
+    });
+  }
+  cities.forEach((city, index) => {
+    const centerY = top + index * rowGap;
+    addSvgText(svg, city.label, {
+      x: left - 10,
+      y: centerY + 3.5,
+      "text-anchor": "end",
+      class: "chart-city-label",
+    });
+    const barWidth = (city.median / domain) * plotWidth;
+    const bar = svgElement("rect", {
+      x: left,
+      y: centerY - 7,
+      width: barWidth,
+      height: 14,
+      rx: 3,
+      class: index === 0 ? "chart-bar-explore is-leader" : "chart-bar-explore",
+    });
+    const tooltip = svgElement("title");
+    tooltip.textContent = `${city.label}: ${formatCurrency(city.median)} median from ${integer.format(city.count)} sales`;
+    bar.append(tooltip);
+    svg.append(bar);
+    addSvgText(svg, `${formatCurrency(city.median)} · ${integer.format(city.count)} sales`, {
+      x: left + barWidth + 7,
+      y: centerY + 3.5,
+      class: "chart-value-label",
+    });
+  });
+  container.replaceChildren(svg);
+}
+
+function renderExploreMap(rows) {
+  const container = document.getElementById("explore-map");
+  if (!exploreLocations.length) {
+    showChartMessage("explore-map", "City coordinates are unavailable.");
+    return;
+  }
+  const counts = new Map();
+  rows.forEach((row) => {
+    const key = `${row[INTERACTIVE_FIELD.city]}\u001f${row[INTERACTIVE_FIELD.state]}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  const width = 820;
+  const height = 385;
+  const left = 54;
+  const right = 28;
+  const top = 25;
+  const bottom = 38;
+  const longitudes = exploreLocations.map((location) => location.longitude);
+  const latitudes = exploreLocations.map((location) => location.latitude);
+  const longitudeMin = Math.min(...longitudes);
+  const longitudeMax = Math.max(...longitudes);
+  const latitudeMin = Math.min(...latitudes);
+  const latitudeMax = Math.max(...latitudes);
+  const longitudeSpan = Math.max(longitudeMax - longitudeMin, 1);
+  const latitudeSpan = Math.max(latitudeMax - latitudeMin, 1);
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const xFor = (longitude) => left + ((longitude - longitudeMin) / longitudeSpan) * plotWidth;
+  const yFor = (latitude) => top + ((latitudeMax - latitude) / latitudeSpan) * plotHeight;
+  const selectedCity = document.getElementById("explore-city").value;
+  const selectedCampus = document.getElementById("explore-campus").value;
+  const svg = svgElement("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    role: "group",
+    "aria-labelledby": "explore-map-title explore-map-description",
+  });
+  const title = svgElement("title", { id: "explore-map-title" });
+  title.textContent = "City locations from source latitude and longitude coordinates";
+  const description = svgElement("desc", { id: "explore-map-description" });
+  description.textContent = "Each marker represents the mean latitude and longitude of homes sold in that city. Select a marker to filter to the city.";
+  svg.append(title, description);
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const x = left + (tick / 4) * plotWidth;
+    const y = top + (tick / 4) * plotHeight;
+    svg.append(
+      svgElement("line", { x1: x, y1: top, x2: x, y2: height - bottom, class: "map-grid" }),
+      svgElement("line", { x1: left, y1: y, x2: width - right, y2: y, class: "map-grid" }),
+    );
+    addSvgText(svg, `${(longitudeMin + (tick / 4) * longitudeSpan).toFixed(0)}°`, {
+      x, y: height - 12, "text-anchor": "middle", class: "map-axis-label",
+    });
+    addSvgText(svg, `${(latitudeMax - (tick / 4) * latitudeSpan).toFixed(0)}°`, {
+      x: left - 12, y: y + 3, "text-anchor": "end", class: "map-axis-label",
+    });
+  }
+  exploreLocations.forEach((location) => {
+    const count = counts.get(location.key) || 0;
+    const selected = selectedCity === location.key
+      || (selectedCampus && location.campuses.includes(selectedCampus));
+    const marker = svgElement("circle", {
+      cx: xFor(location.longitude),
+      cy: yFor(location.latitude),
+      r: selectedCity === location.key ? 10 : 7,
+      class: `map-marker${selected ? " is-selected" : ""}`,
+      tabindex: "0",
+      role: "button",
+      "aria-label": `Select ${location.label}; ${integer.format(count)} qualifying sales`,
+      "aria-pressed": String(selectedCity === location.key),
+    });
+    const tooltip = svgElement("title");
+    tooltip.textContent = `${location.label} · ${integer.format(count)} qualifying sales`;
+    marker.append(tooltip);
+    const selectLocation = () => {
+      document.getElementById("explore-city").value = location.key;
+      const campusSelect = document.getElementById("explore-campus");
+      if (!location.campuses.includes(campusSelect.value)) {
+        campusSelect.value = location.campuses.length === 1 ? location.campuses[0] : "";
+      }
+      applyExploreFilters();
+      writeExploreUrl("push");
+    };
+    marker.addEventListener("click", selectLocation);
+    marker.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectLocation();
+      }
+    });
+    svg.append(marker);
+    if (selectedCity === location.key) {
+      addSvgText(svg, location.label, {
+        x: xFor(location.longitude) + 11,
+        y: yFor(location.latitude) - 8,
+        class: "map-location-label",
+      });
+    }
+  });
+  container.replaceChildren(svg);
+}
+
+function normalizeExploreInput(id, minimum, maximum, peerId, peerMode) {
+  const input = document.getElementById(id);
+  const peer = document.getElementById(peerId);
+  const raw = input.value.trim();
+  if (!raw) return false;
+  let value = Number(raw);
+  if (!Number.isFinite(value) || value < minimum || value > maximum) return false;
+  value = Math.round(value);
+  input.value = String(value);
+  let peerValue = Number(peer.value);
+  if (!Number.isFinite(peerValue)) return false;
+  if (peerMode === "minimum" && value > peerValue) peerValue = value;
+  if (peerMode === "maximum" && value < peerValue) peerValue = value;
+  peer.value = String(peerValue);
+  if (id === "explore-price-min" || id === "explore-price-max") {
+    if (id === "explore-price-min") document.getElementById("explore-price-max").value = String(peerValue);
+    else document.getElementById("explore-price-min").value = String(peerValue);
+  } else {
+    setExploreLivingValues(
+      id.includes("min") ? value : peerValue,
+      id.includes("max") ? value : peerValue,
+    );
+  }
+  return true;
+}
+
+function handleExploreNumericInput(id) {
+  const isPrice = id.startsWith("explore-price");
+  const isMinimum = id.endsWith("min") || id.endsWith("min-range");
+  const minimum = isPrice ? VALID_PRICE_MIN : exploreLivingBounds.minimum;
+  const maximum = isPrice ? VALID_PRICE_MAX : exploreLivingBounds.maximum;
+  const peerId = isPrice
+    ? (isMinimum ? "explore-price-max" : "explore-price-min")
+    : (isMinimum ? "explore-living-max" : "explore-living-min");
+  const peerMode = isMinimum ? "minimum" : "maximum";
+  if (!normalizeExploreInput(id, minimum, maximum, peerId, peerMode)) {
+    document.getElementById("explore-empty").hidden = false;
+    document.getElementById("explore-empty").textContent = "Enter valid minimum and maximum values to update Explore results.";
+    return;
+  }
+  document.getElementById("explore-empty").hidden = true;
+  applyExploreFilters();
+  writeExploreUrl("edit");
+}
+
+function handleExploreNumericChange(id) {
+  const isPrice = id.startsWith("explore-price");
+  const isMinimum = id.endsWith("min") || id.endsWith("min-range");
+  const minimum = isPrice ? VALID_PRICE_MIN : exploreLivingBounds.minimum;
+  const maximum = isPrice ? VALID_PRICE_MAX : exploreLivingBounds.maximum;
+  const input = document.getElementById(id);
+  const value = Number(input.value);
+  if (!input.value.trim() || !Number.isFinite(value) || value < minimum || value > maximum) {
+    input.value = String(isMinimum ? minimum : maximum);
+    handleExploreNumericInput(id);
+  }
+  exploreHistoryEntryOpen = false;
+}
+
+function handleExploreSelectChange(event) {
+  const target = event.currentTarget;
+  if (target.id === "explore-city" && target.value) {
+    const location = exploreLocations.find((item) => item.key === target.value);
+    const campusSelect = document.getElementById("explore-campus");
+    if (location && !location.campuses.includes(campusSelect.value)) {
+      campusSelect.value = location.campuses.length === 1 ? location.campuses[0] : "";
+    }
+  } else if (target.id === "explore-campus" && target.value) {
+    const citySelect = document.getElementById("explore-city");
+    const location = exploreLocations.find((item) => item.key === citySelect.value);
+    if (location && !location.campuses.includes(target.value)) citySelect.value = "";
+  }
+  applyExploreFilters();
+  writeExploreUrl("push");
+}
+
+function bindExploreControls() {
+  ["explore-city", "explore-campus", "explore-year", "explore-beds", "explore-basement"]
+    .forEach((id) => document.getElementById(id).addEventListener("change", handleExploreSelectChange));
+  [
+    "explore-price-min", "explore-price-max",
+    "explore-living-min", "explore-living-max",
+    "explore-living-min-range", "explore-living-max-range",
+  ].forEach((id) => {
+    const input = document.getElementById(id);
+    input.addEventListener("input", () => handleExploreNumericInput(id));
+    input.addEventListener("change", () => handleExploreNumericChange(id));
+  });
+  document.getElementById("explore-copy-link").addEventListener("click", async () => {
+    const message = document.getElementById("explore-copy-status");
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      message.textContent = "Shareable link copied.";
+    } catch (error) {
+      message.textContent = "Automatic copy is unavailable. Copy the URL from your browser address bar.";
+    }
+  });
+  window.addEventListener("popstate", () => {
+    if (exploreLocations.length) restoreExploreFromUrl();
+  });
 }
 
 function clearQuestionTable(id) {
@@ -1210,6 +1740,7 @@ async function loadAnalysis() {
     fillQ5(analysis.campus_areas);
     fillQ6(analysis.campus_areas);
     initializeInteractiveControls(analysis.campus_areas);
+    initializeExploreControls();
     status.classList.add("is-loaded");
     statusMessage.textContent = `Analysis ready · ${integer.format(analysis.overview.total_sales)} sales · full dataset`;
   } catch (error) {
@@ -1219,4 +1750,5 @@ async function loadAnalysis() {
 
 retryButton.addEventListener("click", loadAnalysis);
 bindInteractiveControls();
+bindExploreControls();
 loadAnalysis();
