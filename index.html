@@ -20,7 +20,16 @@
         <span class="brand-mark" aria-hidden="true">C</span>
         <span>CollegeTown <strong>Insights</strong></span>
       </a>
-      <span class="header-note">College-town home sales <span aria-hidden="true">·</span> 2026</span>
+      <div class="header-actions">
+        <span class="header-note">College-town home sales <span aria-hidden="true">·</span> 2026</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="10" r="3.5"></circle>
+            <path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4m9.2 9.2L16 16m0-12-1.4 1.4m-9.2 9.2L4 16"></path>
+          </svg>
+          <span id="theme-toggle-label">Dark mode</span>
+        </button>
+      </div>
     </header>
 
     <main>
@@ -168,6 +177,79 @@
                 <caption>Explore — median sale price by city</caption>
                 <thead><tr><th scope="col">City</th><th scope="col">Qualifying sales</th><th scope="col">Median sale price</th></tr></thead>
                 <tbody id="explore-city-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="comparison-section" aria-labelledby="comparison-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">COMPARE MARKETS</p><h2 id="comparison-title">Two locations, one fair comparison</h2></div>
+            <p class="section-intro">Compare cities or campus areas using the same Explore criteria.</p>
+          </div>
+          <article class="surface-card comparison-controls">
+            <div class="control-field comparison-level-field">
+              <label for="comparison-level">Compare locations by</label>
+              <select id="comparison-level" disabled>
+                <option value="city">City or town</option>
+                <option value="campus">Campus area</option>
+              </select>
+            </div>
+            <div class="comparison-select-grid">
+              <div class="control-field">
+                <label for="comparison-first">First location</label>
+                <select id="comparison-first" disabled><option value="">Loading locations…</option></select>
+              </div>
+              <div class="control-field">
+                <label for="comparison-second">Second location</label>
+                <select id="comparison-second" disabled><option value="">Loading locations…</option></select>
+              </div>
+            </div>
+            <p id="comparison-scope" class="filter-note">Comparison population and shared filter scope will appear here when the data loads.</p>
+          </article>
+          <div id="comparison-empty" class="explore-empty" role="status" aria-live="polite" hidden></div>
+          <div class="comparison-cards" aria-live="polite">
+            <article class="surface-card comparison-card" id="comparison-card-first">
+              <p class="metric-label">FIRST LOCATION</p>
+              <h3 id="comparison-name-first">—</h3>
+              <div class="comparison-metrics">
+                <div><span class="metric-label">MEDIAN SALE PRICE</span><strong id="comparison-median-first">—</strong></div>
+                <div><span class="metric-label">QUALIFYING SALES</span><strong id="comparison-count-first">—</strong></div>
+              </div>
+            </article>
+            <article class="surface-card comparison-card" id="comparison-card-second">
+              <p class="metric-label">SECOND LOCATION</p>
+              <h3 id="comparison-name-second">—</h3>
+              <div class="comparison-metrics">
+                <div><span class="metric-label">MEDIAN SALE PRICE</span><strong id="comparison-median-second">—</strong></div>
+                <div><span class="metric-label">QUALIFYING SALES</span><strong id="comparison-count-second">—</strong></div>
+              </div>
+            </article>
+          </div>
+          <article class="surface-card chart-card comparison-chart-card">
+            <div class="chart-heading">
+              <div><h3>Median sale price comparison</h3><p>Both bars share one scale and use the same qualifying-sales scope.</p></div>
+            </div>
+            <div id="comparison-chart" class="chart-frame comparison-chart" role="img" aria-label="Side-by-side comparison of median sale prices"></div>
+          </article>
+
+          <article class="surface-card chart-card results-table-card">
+            <div class="chart-heading results-table-heading">
+              <div><h3>Sortable location statistics</h3><p>Sale counts, medians, and means under the shared filter scope above.</p></div>
+              <span class="chart-key" id="results-sort-status" role="status" aria-live="polite">Sorted by number of sales, descending.</span>
+            </div>
+            <div class="table-wrap sortable-table-wrap">
+              <table id="location-results-table">
+                <caption>City or campus-area housing statistics for the current shared filters</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="label" aria-label="Sort by city or campus area">City or campus area<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 2l4 4M4 10l4 4 4-4"></path></svg></button></th>
+                    <th scope="col" aria-sort="descending"><button class="sort-button" type="button" data-sort-key="count" aria-label="Sort by number of sales, descending">Number of sales<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"></path></svg></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="median" aria-label="Sort by median sale price">Median sale price<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 2l4 4M4 10l4 4 4-4"></path></svg></button></th>
+                    <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort-key="mean" aria-label="Sort by mean sale price">Mean sale price<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 2l4 4M4 10l4 4 4-4"></path></svg></button></th>
+                  </tr>
+                </thead>
+                <tbody id="location-results-body"></tbody>
               </table>
             </div>
           </article>
@@ -460,7 +542,23 @@
         <div class="placeholder-grid insight-grid">
           <article class="surface-card reserved-card"><span class="reserved-label">P1</span><h3>Project insight 1</h3><p>Reserved for a key finding and its supporting evidence.</p></article>
           <article class="surface-card reserved-card"><span class="reserved-label">P2</span><h3>Project insight 2</h3><p>Reserved for a second finding and its supporting evidence.</p></article>
-          <article class="surface-card reserved-card methods-card"><span class="reserved-label">DATA & METHODS</span><h3>How to read these results</h3><p>Definitions, caveats, source notes, and analytical methods will be collected here as the project develops.</p></article>
+          <article class="surface-card reserved-card methods-card" aria-labelledby="methods-title">
+            <span class="reserved-label">DATA & METHODS</span>
+            <h3 id="methods-title">Source, definitions, and analytical scope</h3>
+            <p class="methods-coverage">The source dataset contains <strong id="methods-sales">—</strong> completed-sale records across <strong id="methods-cities">—</strong> cities and towns and <strong id="methods-campuses">—</strong> campus areas.</p>
+            <h4>Dataset source and citation</h4>
+            <p>Collected in March 2026 from public property listings across U.S. college towns. Values are as reported by the collection source and are not independently verified against county records.</p>
+            <blockquote>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</blockquote>
+            <h4>Definitions and filters</h4>
+            <ul>
+              <li><strong>Valid sale price:</strong> $10,000–$5,000,000 inclusive. Analyses that state this rule exclude prices outside that range.</li>
+              <li><strong>City:</strong> the combination of the <code>city</code> and <code>state</code> columns.</li>
+              <li><strong>Campus area:</strong> the <code>university</code> column, which records the nearest campus assigned from property coordinates.</li>
+              <li><strong>Days on market:</strong> <code>contract_date</code> minus <code>list_date</code>, measured in calendar days—not sale date minus list date.</li>
+            </ul>
+            <h4>Missing values and dates</h4>
+            <p>Blank values remain missing; they are not treated as zero. A calculation that requires a missing field excludes that record. Days on market requires both dates to be present and valid; unparseable dates and negative durations are excluded, while same-day (zero-day) durations are retained. Results therefore use only the records eligible for each stated measure.</p>
+          </article>
         </div>
       </section>
     </main>
