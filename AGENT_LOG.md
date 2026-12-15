@@ -53,3 +53,9 @@ Copy this outline for each entry:
 - **Asked:** "Make the website look more polished, professional, and easier to interpret without changing any calculations, answers, filters, or dataset values."
 - **Agent produced:** Added direct chart values and clearer axes, coordinated purple/lavender highlights, compact phone chart layouts, and higher-contrast light/dark chart styling. Enlarged map hit targets, added a nearby-city chooser and selected-city status, and retained source coordinates and keyboard operation. Updated the README and development log without changing calculations or source/generated data.
 - **Checked or changed:** The first 320px browser pass showed that contained horizontal scrolling hid bars and values; compact stacked rows fixed that, then SVG text bounds were checked for clipping and overlap across Q1–Q10 and Explore. Browser checks cover chart rendering, map selection/keyboard operation, preserved answers and filters after resizing, and 1180px, 768px, 390px, and 320px layouts. JavaScript syntax and Git diff checks passed. The pre-existing Google Fonts request cannot resolve in this environment.
+
+## 2026-12-15: Design Round 3 final visual consistency and polish
+
+- **Asked:** "I am completing **Design Round 3 of 3** for my CollegeTown Insights final project."
+- **Agent produced:** Refined the four-tab hover and active treatments, unified form-control borders and radii with hover feedback, added clear keyboard-focus rings, and aligned section spacing and card insets. Improved caption and secondary-text consistency in both themes, clarified the browser-tab title, and removed placeholder-era class names from the finished Insights layout. No analysis logic, interactive behavior, essay text, or dataset files were changed.
+- **Checked or changed:** Reviewed the existing HTML and stylesheet before editing. Validation is limited to JavaScript syntax and Git diff checks as requested; no browser automation or local server was used.

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A data-driven look at home sale prices in college towns across the United States.">
   <meta name="theme-color" content="#f6f3fb">
-  <title>CollegeTown Insights | College-town home sales</title>
+  <title>CollegeTown Insights | College-town home sales analysis</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -539,9 +539,9 @@
           <div><p class="eyebrow">BEYOND THE QUESTIONS</p><h2>Insights & context</h2></div>
           <p class="section-intro">A home for the project's broader takeaways and transparent data notes.</p>
         </div>
-        <div class="placeholder-grid insight-grid">
+        <div class="insight-grid">
           <article class="surface-card insight-card" aria-labelledby="p1-title">
-            <span class="reserved-label">P1 · DATA QUALITY</span>
+            <span class="insight-card-label">P1 · DATA QUALITY</span>
             <p class="insight-question">How did a data-quality problem affect the analysis, and how did you handle it?</p>
             <h3 id="p1-title">Extreme sale prices reshape the Athens average</h3>
             <p class="insight-essay">Athens, Georgia makes the effect of extreme prices easy to see. Using every recorded Athens sale, the original CSV contains <strong>2,814</strong> sales. Their mean sale price is <strong>$491,376.90</strong>, while their median is <strong>$370,000</strong>. The mean is therefore about <strong>32.8046%</strong> above the median, a much larger gap than the median alone suggests. The source-reported $81,510,000 sale is the largest value, with three more Athens sales above $5 million.</p>
@@ -563,7 +563,7 @@
             <p class="insight-essay insight-conclusion">The $10,000–$5,000,000 rule is an explicit analysis scope decision, not proof that all nine excluded Athens sales are wrong. It makes the summary consistently comparable across questions and keeps implausible low and high reported prices from dominating averages; the excluded source records still remain in the original dataset and in analyses that do not apply the rule.</p>
           </article>
           <article class="surface-card insight-card" aria-labelledby="p2-title">
-            <span class="reserved-label">P2 · WORKING WITH A CODING AGENT</span>
+            <span class="insight-card-label">P2 · WORKING WITH A CODING AGENT</span>
             <p class="insight-question">How was using a coding agent different from performing the analysis with pandas or SQL in Jupyter Notebook, and which method do you prefer?</p>
             <h3 id="p2-title">Copilot accelerated the build, not the need for verification</h3>
             <p class="insight-essay">Using GitHub Copilot felt most productive when I described a website feature in plain English. It helped build the four-tab layout and implement Q1–Q10, charts, comparison cards, filters, map selections, sliders, shareable links, and a responsive mobile experience. That was faster than hand-writing all of the HTML, CSS, and JavaScript myself. I reviewed Copilot’s outputs and tested the interface interactions, including filters, map selections, sliders, URL sharing, and the layouts on small screens.</p>
@@ -571,8 +571,8 @@
             <p class="insight-essay">Pandas or SQL in Jupyter Notebook would give me more direct control and transparency for calculations. I could inspect each filter, grouping, and result step by step, and I could reproduce the same results as a clear analytical record. Copilot is especially useful for translating requirements into an interactive website, while Python or SQL is better for checking means, medians, counts, and date logic against the source CSV.</p>
             <p class="insight-essay">Overall, my preference is balanced: I would use Copilot to build the interface and speed up implementation, then use pandas or SQL to verify the calculations independently. The agent makes development faster, but I learned not to trust its code or results until I test the behavior and reproduce the numbers from the source.</p>
           </article>
-          <article class="surface-card reserved-card methods-card" aria-labelledby="methods-title">
-            <span class="reserved-label">DATA & METHODS</span>
+          <article class="surface-card methods-card" aria-labelledby="methods-title">
+            <span class="insight-card-label">DATA & METHODS</span>
             <h3 id="methods-title">Source, definitions, and analytical scope</h3>
             <p class="methods-coverage">The source dataset contains <strong id="methods-sales">—</strong> completed-sale records across <strong id="methods-cities">—</strong> cities and towns and <strong id="methods-campuses">—</strong> campus areas.</p>
             <h4>Dataset source and citation</h4>
