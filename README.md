@@ -33,7 +33,10 @@ The generator uses Python's standard library and reads CSV fields as text. It tr
 
 Explore filters do not affect Q1–Q6 or the independent Q7–Q10 controls. There are no ties in the Q1 city medians, Q2 city means, medians, or percentage gaps, or either Q3 mean ranking. Q4 has no tied largest increase; Q5's fastest median is shared by four campus areas; Q6 has no tied extremes.
 
-Project insights P1–P2 remain reserved for a later development round.
+## Project insights P1–P2
+
+- **P1 — Data quality:** the Insights tab explains the effect of extreme Athens, GA sale prices, independently verified before-and-after counts, means, medians, and percentage change. A styled before-and-after table reports 2,814 sales and a $491,376.90 mean before the $10,000–$5,000,000 inclusive rule, and 2,805 sales and a $455,638.72 mean after it. The median remains $370,000 in both scopes.
+- **P2 — Working with a coding agent:** the Insights tab gives a first-person account of using GitHub Copilot for the website and comparing it with pandas or SQL in Jupyter Notebook. It records review and testing, the additional Step 4B Q8 date-validation change, comparison against `origin/main`, and the balance between Copilot for implementation and Python/SQL for independent verification.
 
 ## Step 4B features
 
