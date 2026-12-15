@@ -6,6 +6,11 @@ const currency = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 2,
 });
+const chartCurrency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
 const integer = new Intl.NumberFormat("en-US");
 const distanceFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const INTERACTIVE_FIELD = {
@@ -39,6 +44,7 @@ let exploreCampuses = [];
 let exploreLivingBounds = { minimum: 0, maximum: 0 };
 let exploreHistoryEntryOpen = false;
 let resultsSort = { key: "count", direction: "descending" };
+let loadedAnalysis = null;
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
@@ -153,6 +159,7 @@ function fillQ1(cities) {
     `${integer.format(ranked[0].valid_sales)} qualifying sales are included for the top-ranked city; all ${ranked.length} cities are shown, with no tied medians.`;
 
   const body = document.getElementById("q1-table");
+  body.replaceChildren();
   ranked.forEach((city, index) => {
     addRow(body, [
       [String(index + 1), "numeric"],
@@ -180,6 +187,7 @@ function fillQ2(cities) {
     `Q2 includes all ${integer.format(leader.sales)} sales for this city, without the standard price restriction. No ties occur among the city means, medians, or percentage gaps.`;
 
   const body = document.getElementById("q2-table");
+  body.replaceChildren();
   ranked.forEach((city) => {
     addRow(body, [
       [city.label, ""],
@@ -224,6 +232,7 @@ function fillQ3(cities) {
 
   renderSlopeChart(ranked);
   const body = document.getElementById("q3-table");
+  body.replaceChildren();
   ranked.forEach((city) => {
     const delta = city.q3_rank_change;
     let movement = "—";
@@ -297,6 +306,7 @@ function fillQ4(campusAreas) {
   document.getElementById("q4-answer").textContent = answer;
 
   const body = document.getElementById("q4-table");
+  body.replaceChildren();
   ranked.forEach((area) => {
     addRow(body, [
       [area.university, ""],
@@ -327,6 +337,7 @@ function fillQ5(campusAreas) {
   document.getElementById("q5-answer").textContent = answer;
 
   const body = document.getElementById("q5-table");
+  body.replaceChildren();
   ranked.forEach((area) => {
     addRow(body, [
       [area.university, ""],
@@ -337,6 +348,7 @@ function fillQ5(campusAreas) {
   renderCampusBarChart("q5-chart", ranked, {
     valueKey: "q5_median_days",
     valueLabel: "Median days on market",
+    axisTitle: "Median days on market (days)",
     formatValue: formatDays,
     formatAxis: (value) => formatDays(value),
     tooltip: (area) => `${area.university}: ${formatDays(area.q5_median_days)} days median from ${integer.format(area.q5_eligible_sales)} eligible sales`,
@@ -363,6 +375,7 @@ function fillQ6(campusAreas) {
   document.getElementById("q6-answer").textContent = answer;
 
   const body = document.getElementById("q6-table");
+  body.replaceChildren();
   ranked.forEach((area) => {
     addRow(body, [
       [area.university, ""],
@@ -375,8 +388,9 @@ function fillQ6(campusAreas) {
   renderCampusBarChart("q6-chart", ranked, {
     valueKey: "q6_tax_burden_percent",
     valueLabel: "Tax burden",
+    axisTitle: "Tax burden (%)",
     formatValue: (value) => formatPercent(value, 4),
-    formatAxis: (value) => `${value.toFixed(2)}%`,
+    formatAxis: (value) => `${value.toFixed(1)}%`,
     tooltip: (area) => `${area.university}: ${formatPercent(area.q6_tax_burden_percent, 4)} from ${integer.format(area.q6_eligible_records)} records; ${formatCurrency(area.q6_tax_total)} tax / ${formatCurrency(area.q6_sale_price_total)} sale-price total`,
     highlights: {
       high: highest.items.map((area) => area.university),
@@ -888,10 +902,11 @@ function renderComparisonChart(first, second) {
     showChartMessage("comparison-chart", "No qualifying sales for either selected location.");
     return;
   }
-  const width = 760;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 760;
   const height = 174;
-  const left = 116;
-  const plotWidth = 500;
+  const left = compact ? 80 : 116;
+  const plotWidth = compact ? 190 : 500;
   const rows = [first, second];
   const maxMedian = Math.max(0, ...rows.filter(Boolean).map((location) => location.median));
   const domain = maxMedian > 0 ? maxMedian * 1.18 : 1;
@@ -903,13 +918,14 @@ function renderComparisonChart(first, second) {
   const title = svgElement("title");
   title.textContent = "Median sale price comparison using the same Explore filters";
   svg.append(title);
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const x = left + (tick / 4) * plotWidth;
+  const tickCount = compact ? 2 : 4;
+  for (let tick = 0; tick <= tickCount; tick += 1) {
+    const x = left + (tick / tickCount) * plotWidth;
     svg.append(svgElement("line", { x1: x, y1: 30, x2: x, y2: 144, class: "comparison-grid" }));
-    addSvgText(svg, formatCurrency((domain * tick) / 4), {
+    addSvgText(svg, chartCurrency.format((domain * tick) / tickCount), {
       x,
       y: 20,
-      "text-anchor": tick === 0 ? "start" : tick === 4 ? "end" : "middle",
+      "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle",
       class: "comparison-axis",
     });
   }
@@ -942,6 +958,12 @@ function renderComparisonChart(first, second) {
       y: y + 4,
       class: "comparison-value",
     });
+  });
+  addSvgText(svg, "Median sale price (USD)", {
+    x: left + plotWidth / 2,
+    y: height - 4,
+    "text-anchor": "middle",
+    class: "comparison-axis",
   });
   container.replaceChildren(svg);
 }
@@ -1027,12 +1049,13 @@ function renderExploreCityChart(cities) {
     return;
   }
   const container = document.getElementById("explore-city-chart");
-  const width = 980;
-  const left = 230;
-  const plotWidth = 640;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 1100;
+  const left = compact ? 10 : 275;
+  const plotWidth = compact ? 190 : 690;
   const top = 40;
-  const rowGap = 25;
-  const height = top + rowGap * cities.length + 30;
+  const rowGap = compact ? 42 : 25;
+  const height = top + rowGap * cities.length + 36;
   const maximum = Math.max(...cities.map((city) => city.median));
   const domain = maximum > 0 ? maximum * 1.12 : 1;
   const svg = svgElement("svg", {
@@ -1043,34 +1066,35 @@ function renderExploreCityChart(cities) {
   const title = svgElement("title");
   title.textContent = "Median sale price by city for current Explore filters";
   svg.append(title);
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const x = left + (tick / 4) * plotWidth;
+  const tickCount = compact ? 2 : 4;
+  for (let tick = 0; tick <= tickCount; tick += 1) {
+    const x = left + (tick / tickCount) * plotWidth;
     svg.append(svgElement("line", {
       x1: x,
       y1: top - 12,
       x2: x,
-      y2: height - 19,
+      y2: height - 23,
       class: "chart-grid-line",
     }));
-    addSvgText(svg, formatCurrency((domain * tick) / 4), {
+    addSvgText(svg, chartCurrency.format((domain * tick) / tickCount), {
       x,
       y: top - 19,
-      "text-anchor": tick === 0 ? "start" : tick === 4 ? "end" : "middle",
+      "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle",
       class: "chart-axis-label",
     });
   }
   cities.forEach((city, index) => {
     const centerY = top + index * rowGap;
     addSvgText(svg, city.label, {
-      x: left - 10,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? left : left - 10,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
     const barWidth = (city.median / domain) * plotWidth;
     const bar = svgElement("rect", {
       x: left,
-      y: centerY - 7,
+      y: centerY + (compact ? 18 : -7),
       width: barWidth,
       height: 14,
       rx: 3,
@@ -1081,10 +1105,17 @@ function renderExploreCityChart(cities) {
     bar.append(tooltip);
     svg.append(bar);
     addSvgText(svg, `${formatCurrency(city.median)} · ${integer.format(city.count)} sales`, {
-      x: left + barWidth + 7,
-      y: centerY + 3.5,
+      x: compact ? width - 8 : left + barWidth + 7,
+      y: centerY + (compact ? 21 : 3.5),
+      "text-anchor": compact ? "end" : "start",
       class: "chart-value-label",
     });
+  });
+  addSvgText(svg, "Median sale price (USD)", {
+    x: left + plotWidth / 2,
+    y: height - 4,
+    "text-anchor": "middle",
+    class: "chart-axis-title",
   });
   container.replaceChildren(svg);
 }
@@ -1116,6 +1147,7 @@ function renderExploreMap(rows) {
   const latitudeSpan = Math.max(latitudeMax - latitudeMin, 1);
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
+  const markerHitRadius = compactChartLayout() ? 68 : 24;
   const xFor = (longitude) => left + ((longitude - longitudeMin) / longitudeSpan) * plotWidth;
   const yFor = (latitude) => top + ((latitudeMax - latitude) / latitudeSpan) * plotHeight;
   const selectedCity = document.getElementById("explore-city").value;
@@ -1128,8 +1160,33 @@ function renderExploreMap(rows) {
   const title = svgElement("title", { id: "explore-map-title" });
   title.textContent = "City locations from source latitude and longitude coordinates";
   const description = svgElement("desc", { id: "explore-map-description" });
-  description.textContent = "Each marker represents the mean latitude and longitude of homes sold in that city. Select a marker to filter to the city.";
+  description.textContent = "Each marker uses the mean source coordinates of homes sold in that city. Closely spaced markers open a city chooser.";
   svg.append(title, description);
+  const picker = document.createElement("div");
+  picker.className = "map-location-picker";
+  picker.hidden = true;
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", "Choose a city at this map location");
+  let pickerTrigger = null;
+  picker.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      picker.hidden = true;
+      container.querySelectorAll(".map-marker").forEach((candidate) => {
+        candidate.setAttribute("aria-expanded", "false");
+      });
+      pickerTrigger?.focus();
+    }
+  });
+  const status = document.createElement("p");
+  status.className = "map-selected-location";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const selectedLocation = exploreLocations.find((location) => location.key === selectedCity);
+  status.textContent = selectedLocation
+    ? `Selected city: ${selectedLocation.label}`
+    : selectedCampus
+      ? `Campus area: ${selectedCampus} · no individual city selected`
+      : "Selected city: All cities";
   for (let tick = 0; tick <= 4; tick += 1) {
     const x = left + (tick / 4) * plotWidth;
     const y = top + (tick / 4) * plotHeight;
@@ -1146,47 +1203,93 @@ function renderExploreMap(rows) {
   }
   exploreLocations.forEach((location) => {
     const count = counts.get(location.key) || 0;
-    const selected = selectedCity === location.key
-      || (selectedCampus && location.campuses.includes(selectedCampus));
-    const marker = svgElement("circle", {
-      cx: xFor(location.longitude),
-      cy: yFor(location.latitude),
-      r: selectedCity === location.key ? 10 : 7,
-      class: `map-marker${selected ? " is-selected" : ""}`,
+    const x = xFor(location.longitude);
+    const y = yFor(location.latitude);
+    const selected = selectedCity === location.key;
+    const inCampus = Boolean(selectedCampus && location.campuses.includes(selectedCampus));
+    const marker = svgElement("g", {
+      class: `map-marker${selected ? " is-selected" : ""}${inCampus ? " is-in-campus" : ""}`,
       tabindex: "0",
       role: "button",
       "aria-label": `Select ${location.label}; ${integer.format(count)} qualifying sales`,
-      "aria-pressed": String(selectedCity === location.key),
+      "aria-pressed": String(selected),
+      "aria-controls": "explore-map-location-picker",
+      "aria-expanded": "false",
+      "data-location-key": location.key,
     });
     const tooltip = svgElement("title");
     tooltip.textContent = `${location.label} · ${integer.format(count)} qualifying sales`;
     marker.append(tooltip);
-    const selectLocation = () => {
-      document.getElementById("explore-city").value = location.key;
+    marker.append(
+      svgElement("circle", { cx: x, cy: y, r: markerHitRadius, class: "map-marker-hit" }),
+      svgElement("circle", { cx: x, cy: y, r: selected ? 8 : 6, class: "map-marker-dot" }),
+    );
+    const selectLocation = (selectedLocation, restoreFocus = false) => {
+      document.getElementById("explore-city").value = selectedLocation.key;
       const campusSelect = document.getElementById("explore-campus");
-      if (!location.campuses.includes(campusSelect.value)) {
-        campusSelect.value = location.campuses.length === 1 ? location.campuses[0] : "";
+      if (!selectedLocation.campuses.includes(campusSelect.value)) {
+        campusSelect.value = selectedLocation.campuses.length === 1 ? selectedLocation.campuses[0] : "";
       }
       applyExploreFilters();
       writeExploreUrl("push");
+      if (restoreFocus) {
+        requestAnimationFrame(() => {
+          [...container.querySelectorAll(".map-marker")]
+            .find((candidate) => candidate.dataset.locationKey === selectedLocation.key)
+            ?.focus();
+        });
+      }
     };
-    marker.addEventListener("click", selectLocation);
+    const openLocation = (restoreFocus = false) => {
+      const nearby = exploreLocations.filter((candidate) => Math.hypot(
+        xFor(candidate.longitude) - x,
+        yFor(candidate.latitude) - y,
+      ) <= markerHitRadius * 2);
+      if (nearby.length === 1) {
+        selectLocation(location, restoreFocus);
+        return;
+      }
+      picker.replaceChildren();
+      const prompt = document.createElement("p");
+      prompt.className = "map-picker-prompt";
+      prompt.textContent = `Choose a nearby city (${nearby.length} locations):`;
+      picker.append(prompt);
+      nearby.forEach((candidate) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "map-location-option";
+        option.textContent = candidate.label;
+        option.addEventListener("click", () => selectLocation(candidate, true));
+        picker.append(option);
+      });
+      picker.hidden = false;
+      pickerTrigger = marker;
+      container.querySelectorAll(".map-marker").forEach((candidate) => {
+        candidate.setAttribute("aria-expanded", "false");
+      });
+      marker.setAttribute("aria-expanded", "true");
+      if (restoreFocus) picker.querySelector("button")?.focus();
+    };
+    marker.addEventListener("click", () => openLocation());
     marker.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        selectLocation();
+        openLocation(true);
       }
     });
     svg.append(marker);
     if (selectedCity === location.key) {
+      const labelX = x > width - right - 150 ? x - 11 : x + 11;
       addSvgText(svg, location.label, {
-        x: xFor(location.longitude) + 11,
-        y: yFor(location.latitude) - 8,
+        x: labelX,
+        y: Math.max(top + 13, y - 8),
+        "text-anchor": labelX < x ? "end" : "start",
         class: "map-location-label",
       });
     }
   });
-  container.replaceChildren(svg);
+  picker.id = "explore-map-location-picker";
+  container.replaceChildren(svg, picker, status);
 }
 
 function normalizeExploreInput(id, minimum, maximum, peerId, peerMode) {
@@ -1343,8 +1446,9 @@ function updateQ7() {
   ]));
   renderRankedInteractiveChart("q7-chart", ranked, {
     title: "Median sale price by city",
+    axisTitle: "Median sale price (USD)",
     formatValue: formatCurrency,
-    formatAxis: formatCurrency,
+    formatAxis: (value) => chartCurrency.format(value),
     suffix: "sales",
     leaderClass: "is-leader",
   });
@@ -1420,6 +1524,7 @@ function updateQ8() {
   ]));
   renderRankedInteractiveChart("q8-chart", ranked, {
     title: "Median days on market by city",
+    axisTitle: "Median days on market (days)",
     formatValue: (value) => `${formatDays(value)} days`,
     formatAxis: (value) => `${formatDays(value)} d`,
     suffix: "eligible sales",
@@ -1515,14 +1620,19 @@ function addSvgText(svg, text, attributes) {
   svg.append(element);
 }
 
+function compactChartLayout() {
+  return window.matchMedia("(max-width: 560px)").matches;
+}
+
 function renderHorizontalBarChart(containerId, cities, series) {
   const container = document.getElementById(containerId);
-  const width = 940;
-  const rowGap = 25;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 1120;
+  const rowGap = compact ? (series.length > 1 ? 48 : 38) : 25;
   const top = 43;
   const height = top + rowGap * cities.length + 36;
-  const plotLeft = 230;
-  const plotWidth = 640;
+  const plotLeft = compact ? 10 : 255;
+  const plotWidth = compact ? 220 : 680;
   const maxValue = 1_000_000;
   const svg = svgElement("svg", {
     viewBox: `0 0 ${width} ${height}`,
@@ -1533,7 +1643,8 @@ function renderHorizontalBarChart(containerId, cities, series) {
   title.textContent = container.getAttribute("aria-label");
   svg.append(title);
 
-  for (let tick = 0; tick <= maxValue; tick += 200_000) {
+  const tickStep = compact ? 500_000 : 200_000;
+  for (let tick = 0; tick <= maxValue; tick += tickStep) {
     const x = plotLeft + (tick / maxValue) * plotWidth;
     svg.append(svgElement("line", {
       x1: x,
@@ -1542,10 +1653,10 @@ function renderHorizontalBarChart(containerId, cities, series) {
       y2: height - 23,
       class: "chart-grid-line",
     }));
-    addSvgText(svg, tick === 0 ? "$0" : `$${tick / 1000}k`, {
+    addSvgText(svg, chartCurrency.format(tick), {
       x,
       y: top - 20,
-      "text-anchor": tick === 0 ? "start" : "middle",
+      "text-anchor": tick === 0 ? "start" : tick === maxValue ? "end" : "middle",
       class: "chart-axis-label",
     });
   }
@@ -1553,16 +1664,21 @@ function renderHorizontalBarChart(containerId, cities, series) {
   cities.forEach((city, index) => {
     const centerY = top + index * rowGap;
     addSvgText(svg, city.label, {
-      x: plotLeft - 10,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? plotLeft : plotLeft - 10,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
-    series.forEach((statistic) => {
+    series.forEach((statistic, seriesIndex) => {
       const value = city[statistic.valueKey];
+      const valueOffset = compact
+        ? (series.length === 1 ? 17 : 14 + seriesIndex * 17)
+        : statistic.offset;
       const rect = svgElement("rect", {
         x: plotLeft,
-        y: centerY + statistic.offset - statistic.barHeight / 2,
+        y: compact
+          ? centerY + valueOffset - statistic.barHeight / 2
+          : centerY + statistic.offset - statistic.barHeight / 2,
         width: Math.max(0, (value / maxValue) * plotWidth),
         height: statistic.barHeight,
         rx: 3,
@@ -1572,23 +1688,37 @@ function renderHorizontalBarChart(containerId, cities, series) {
       description.textContent = `${city.label} — ${statistic.label}: ${formatCurrency(value)}`;
       rect.append(description);
       svg.append(rect);
+      addSvgText(svg, formatCurrency(value), {
+        x: compact ? width - 8 : plotLeft + Math.max(0, (value / maxValue) * plotWidth) + 7,
+        y: centerY + valueOffset + 3.5,
+        "text-anchor": compact ? "end" : "start",
+        class: "chart-value-label",
+      });
     });
+  });
+  addSvgText(svg, "Sale price (USD)", {
+    x: plotLeft + plotWidth / 2,
+    y: height - 4,
+    "text-anchor": "middle",
+    class: "chart-axis-title",
   });
   container.replaceChildren(svg);
 }
 
 function renderQ4Chart(campusAreas) {
   const container = document.getElementById("q4-chart");
-  const width = 1160;
-  const rowGap = 27;
-  const top = 45;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 1160;
+  const rowGap = compact ? 42 : 27;
+  const top = compact ? 43 : 45;
   const height = top + rowGap * campusAreas.length + 36;
-  const plotLeft = 365;
-  const plotWidth = 680;
+  const plotLeft = compact ? 95 : 365;
+  const plotWidth = compact ? 180 : 680;
   const halfWidth = plotWidth / 2;
   const values = campusAreas.map((area) => area.q4_percent_change).filter(Number.isFinite);
   const rawMax = values.length ? Math.max(...values.map(Math.abs)) : 1;
   const domain = rawMax * 1.12 || 1;
+  const largestIncrease = Math.max(0, ...values);
   const zeroX = plotLeft + halfWidth;
   const svg = svgElement("svg", {
     viewBox: `0 0 ${width} ${height}`,
@@ -1602,8 +1732,8 @@ function renderQ4Chart(campusAreas) {
   description.textContent = "Bars extend right for increases and left for decreases. Areas without a median in both years are labeled as unavailable.";
   svg.append(description);
 
-  for (let tick = -2; tick <= 2; tick += 1) {
-    const x = zeroX + (tick / 2) * halfWidth;
+  for (let tick = compact ? -1 : -2; tick <= (compact ? 1 : 2); tick += 1) {
+    const x = zeroX + (compact ? tick : tick / 2) * halfWidth;
     svg.append(svgElement("line", {
       x1: x,
       y1: top - 13,
@@ -1611,10 +1741,10 @@ function renderQ4Chart(campusAreas) {
       y2: height - 23,
       class: tick === 0 ? "chart-zero-line" : "chart-grid-line",
     }));
-    addSvgText(svg, `${tick > 0 ? "+" : ""}${((tick / 2) * domain).toFixed(1)}%`, {
+    addSvgText(svg, `${tick > 0 ? "+" : ""}${((compact ? tick : tick / 2) * domain).toFixed(1)}%`, {
       x,
       y: top - 20,
-      "text-anchor": tick === -2 ? "start" : tick === 2 ? "end" : "middle",
+      "text-anchor": tick === (compact ? -1 : -2) ? "start" : tick === (compact ? 1 : 2) ? "end" : "middle",
       class: "chart-axis-label",
     });
   }
@@ -1622,15 +1752,16 @@ function renderQ4Chart(campusAreas) {
   campusAreas.forEach((area, index) => {
     const centerY = top + index * rowGap;
     addSvgText(svg, area.university, {
-      x: plotLeft - 11,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? 10 : plotLeft - 11,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
     if (!Number.isFinite(area.q4_percent_change)) {
       addSvgText(svg, "Not available", {
-        x: zeroX + 8,
-        y: centerY + 3.5,
+        x: compact ? width - 8 : zeroX + 8,
+        y: centerY + (compact ? 27 : 3.5),
+        "text-anchor": compact ? "end" : "start",
         class: "chart-value-label chart-muted-label",
       });
       return;
@@ -1640,11 +1771,15 @@ function renderQ4Chart(campusAreas) {
     const barWidth = (Math.abs(value) / domain) * halfWidth;
     const rect = svgElement("rect", {
       x: value < 0 ? zeroX - barWidth : zeroX,
-      y: centerY - 7,
+      y: centerY + (compact ? 20 : -7),
       width: Math.max(barWidth, 1),
       height: 14,
       rx: 3,
-      class: value > 0 ? "chart-bar-campus chart-bar-increase" : value < 0 ? "chart-bar-campus chart-bar-decrease" : "chart-bar-campus chart-bar-neutral",
+      class: value > 0
+        ? `chart-bar-campus chart-bar-increase${value === largestIncrease ? " is-leader" : ""}`
+        : value < 0
+          ? "chart-bar-campus chart-bar-decrease"
+          : "chart-bar-campus chart-bar-neutral",
     });
     const tooltip = svgElement("title");
     tooltip.textContent = `${area.university}: 2024 median ${formatCurrency(area.q4_median_2024)}; 2025 median ${formatCurrency(area.q4_median_2025)}; change ${formatPercent(value)} (${integer.format(area.q4_valid_sales_2024)} and ${integer.format(area.q4_valid_sales_2025)} eligible sales)`;
@@ -1652,7 +1787,7 @@ function renderQ4Chart(campusAreas) {
     svg.append(rect);
     addSvgText(svg, formatPercent(value), {
       x: value < 0 ? zeroX - barWidth - 7 : zeroX + barWidth + 7,
-      y: centerY + 3.5,
+      y: centerY + (compact ? 23 : 3.5),
       "text-anchor": value < 0 ? "end" : "start",
       class: "chart-value-label",
     });
@@ -1668,12 +1803,13 @@ function renderQ4Chart(campusAreas) {
 
 function renderCampusBarChart(containerId, campusAreas, config) {
   const container = document.getElementById(containerId);
-  const width = 1160;
-  const rowGap = 27;
-  const top = 45;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 1160;
+  const rowGap = compact ? 42 : 27;
+  const top = compact ? 43 : 45;
   const height = top + rowGap * campusAreas.length + 36;
-  const plotLeft = 365;
-  const plotWidth = 675;
+  const plotLeft = compact ? 10 : 365;
+  const plotWidth = compact ? 220 : 675;
   const values = campusAreas.map((area) => area[config.valueKey]).filter(Number.isFinite);
   const rawMax = values.length ? Math.max(...values) : 0;
   const domain = rawMax > 0 ? rawMax * 1.16 : 1;
@@ -1707,16 +1843,17 @@ function renderCampusBarChart(containerId, campusAreas, config) {
   campusAreas.forEach((area, index) => {
     const centerY = top + index * rowGap;
     addSvgText(svg, area.university, {
-      x: plotLeft - 11,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? plotLeft : plotLeft - 11,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
     const value = area[config.valueKey];
     if (!Number.isFinite(value)) {
       addSvgText(svg, "Not available", {
-        x: plotLeft + 8,
-        y: centerY + 3.5,
+        x: compact ? width - 8 : plotLeft + 8,
+        y: centerY + (compact ? 27 : 3.5),
+        "text-anchor": compact ? "end" : "start",
         class: "chart-value-label chart-muted-label",
       });
       return;
@@ -1734,7 +1871,7 @@ function renderCampusBarChart(containerId, campusAreas, config) {
     const barWidth = (value / domain) * plotWidth;
     const rect = svgElement("rect", {
       x: plotLeft,
-      y: centerY - 7,
+      y: centerY + (compact ? 20 : -7),
       width: Math.max(barWidth, 1),
       height: 14,
       rx: 3,
@@ -1745,12 +1882,13 @@ function renderCampusBarChart(containerId, campusAreas, config) {
     rect.append(tooltip);
     svg.append(rect);
     addSvgText(svg, config.formatValue(value), {
-      x: plotLeft + barWidth + 8,
-      y: centerY + 3.5,
+      x: compact ? width - 8 : plotLeft + barWidth + 8,
+      y: centerY + (compact ? 23 : 3.5),
+      "text-anchor": compact ? "end" : "start",
       class: "chart-value-label",
     });
   });
-  addSvgText(svg, config.valueLabel, {
+  addSvgText(svg, config.axisTitle, {
     x: plotLeft + plotWidth / 2,
     y: height - 4,
     "text-anchor": "middle",
@@ -1761,12 +1899,13 @@ function renderCampusBarChart(containerId, campusAreas, config) {
 
 function renderRankedInteractiveChart(containerId, cities, config) {
   const container = document.getElementById(containerId);
-  const width = 1060;
-  const rowGap = 25;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 1060;
+  const rowGap = compact ? 42 : 25;
   const top = 43;
   const height = top + rowGap * cities.length + 36;
-  const plotLeft = 250;
-  const plotWidth = 580;
+  const plotLeft = compact ? 10 : 250;
+  const plotWidth = compact ? 220 : 580;
   const maxValue = cities.reduce((maximum, city) => Math.max(maximum, city.median), 0);
   const domain = maxValue > 0 ? maxValue * 1.12 : 1;
   const label = `${config.title} for all qualifying cities`;
@@ -1779,8 +1918,9 @@ function renderRankedInteractiveChart(containerId, cities, config) {
   const title = svgElement("title");
   title.textContent = label;
   svg.append(title);
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const x = plotLeft + (tick / 4) * plotWidth;
+  const tickCount = compact ? 2 : 4;
+  for (let tick = 0; tick <= tickCount; tick += 1) {
+    const x = plotLeft + (tick / tickCount) * plotWidth;
     svg.append(svgElement("line", {
       x1: x,
       y1: top - 12,
@@ -1788,25 +1928,25 @@ function renderRankedInteractiveChart(containerId, cities, config) {
       y2: height - 23,
       class: "chart-grid-line",
     }));
-    addSvgText(svg, config.formatAxis((domain * tick) / 4), {
+    addSvgText(svg, config.formatAxis((domain * tick) / tickCount), {
       x,
       y: top - 19,
-      "text-anchor": tick === 0 ? "start" : tick === 4 ? "end" : "middle",
+      "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle",
       class: "chart-axis-label",
     });
   }
   cities.forEach((city, index) => {
     const centerY = top + index * rowGap;
     addSvgText(svg, city.label, {
-      x: plotLeft - 10,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? plotLeft : plotLeft - 10,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
     const isLeader = city.median === cities[0].median;
     const rect = svgElement("rect", {
       x: plotLeft,
-      y: centerY - 7,
+      y: centerY + (compact ? 20 : -7),
       width: (city.median / domain) * plotWidth,
       height: 14,
       rx: 3,
@@ -1817,21 +1957,29 @@ function renderRankedInteractiveChart(containerId, cities, config) {
     rect.append(tooltip);
     svg.append(rect);
     addSvgText(svg, `${config.formatValue(city.median)} · ${integer.format(city.count)} ${config.suffix}`, {
-      x: plotLeft + (city.median / domain) * plotWidth + 8,
-      y: centerY + 3.5,
+      x: compact ? width - 8 : plotLeft + (city.median / domain) * plotWidth + 8,
+      y: centerY + (compact ? 23 : 3.5),
+      "text-anchor": compact ? "end" : "start",
       class: "chart-value-label",
     });
+  });
+  addSvgText(svg, config.axisTitle, {
+    x: plotLeft + plotWidth / 2,
+    y: height - 4,
+    "text-anchor": "middle",
+    class: "chart-axis-title",
   });
   container.replaceChildren(svg);
 }
 
 function renderMonthlyChart(counts, city, state, year) {
   const container = document.getElementById("q9-chart");
-  const width = 940;
-  const plotLeft = 110;
-  const plotWidth = 690;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 940;
+  const plotLeft = compact ? 10 : 110;
+  const plotWidth = compact ? 220 : 690;
   const top = 43;
-  const rowGap = 26;
+  const rowGap = compact ? 38 : 26;
   const height = top + rowGap * MONTHS.length + 36;
   const maximum = Math.max(1, ...counts);
   const label = `Recorded sales by month for ${cityLabel(city, state)} in ${year}`;
@@ -1844,8 +1992,9 @@ function renderMonthlyChart(counts, city, state, year) {
   const title = svgElement("title");
   title.textContent = label;
   svg.append(title);
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const x = plotLeft + (tick / 4) * plotWidth;
+  const tickCount = compact ? 2 : 4;
+  for (let tick = 0; tick <= tickCount; tick += 1) {
+    const x = plotLeft + (tick / tickCount) * plotWidth;
     svg.append(svgElement("line", {
       x1: x,
       y1: top - 12,
@@ -1853,10 +2002,10 @@ function renderMonthlyChart(counts, city, state, year) {
       y2: height - 23,
       class: "chart-grid-line",
     }));
-    addSvgText(svg, integer.format(Math.round((maximum * tick) / 4)), {
+    addSvgText(svg, integer.format(Math.round((maximum * tick) / tickCount)), {
       x,
       y: top - 19,
-      "text-anchor": tick === 0 ? "start" : tick === 4 ? "end" : "middle",
+      "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle",
       class: "chart-axis-label",
     });
   }
@@ -1864,30 +2013,31 @@ function renderMonthlyChart(counts, city, state, year) {
     const centerY = top + index * rowGap;
     const barWidth = (counts[index] / maximum) * plotWidth;
     addSvgText(svg, month, {
-      x: plotLeft - 10,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? plotLeft : plotLeft - 10,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
     const rect = svgElement("rect", {
       x: plotLeft,
-      y: centerY - 7,
+      y: centerY + (compact ? 16 : -7),
       width: barWidth,
       height: 14,
       rx: 3,
-      class: "chart-bar-month",
+      class: `chart-bar-month${counts[index] === maximum ? " is-leader" : ""}`,
     });
     const tooltip = svgElement("title");
     tooltip.textContent = `${month}: ${integer.format(counts[index])} recorded sales`;
     rect.append(tooltip);
     svg.append(rect);
     addSvgText(svg, integer.format(counts[index]), {
-      x: plotLeft + barWidth + 7,
-      y: centerY + 3.5,
+      x: compact ? width - 8 : plotLeft + barWidth + 7,
+      y: centerY + (compact ? 19 : 3.5),
+      "text-anchor": compact ? "end" : "start",
       class: "chart-value-label",
     });
   });
-  addSvgText(svg, "Recorded sales", {
+  addSvgText(svg, "Sales closed (count)", {
     x: plotLeft + plotWidth / 2,
     y: height - 4,
     "text-anchor": "middle",
@@ -1905,11 +2055,12 @@ function renderDistanceChart(distances) {
   const lastBin = Math.floor(Math.max(...distances));
   const bins = Array(lastBin + 1).fill(0);
   distances.forEach((distance) => { bins[Math.floor(distance)] += 1; });
-  const width = 940;
-  const plotLeft = 150;
-  const plotWidth = 650;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 940;
+  const plotLeft = compact ? 10 : 150;
+  const plotWidth = compact ? 220 : 650;
   const top = 43;
-  const rowGap = 26;
+  const rowGap = compact ? 38 : 26;
   const height = top + rowGap * bins.length + 36;
   const maximum = Math.max(1, ...bins);
   const label = "Qualifying sale distance distribution in one-mile ranges";
@@ -1922,8 +2073,9 @@ function renderDistanceChart(distances) {
   const title = svgElement("title");
   title.textContent = label;
   svg.append(title);
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const x = plotLeft + (tick / 4) * plotWidth;
+  const tickCount = compact ? 2 : 4;
+  for (let tick = 0; tick <= tickCount; tick += 1) {
+    const x = plotLeft + (tick / tickCount) * plotWidth;
     svg.append(svgElement("line", {
       x1: x,
       y1: top - 12,
@@ -1931,10 +2083,10 @@ function renderDistanceChart(distances) {
       y2: height - 23,
       class: "chart-grid-line",
     }));
-    addSvgText(svg, integer.format(Math.round((maximum * tick) / 4)), {
+    addSvgText(svg, integer.format(Math.round((maximum * tick) / tickCount)), {
       x,
       y: top - 19,
-      "text-anchor": tick === 0 ? "start" : tick === 4 ? "end" : "middle",
+      "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle",
       class: "chart-axis-label",
     });
   }
@@ -1942,30 +2094,31 @@ function renderDistanceChart(distances) {
     const centerY = top + index * rowGap;
     const barWidth = (count / maximum) * plotWidth;
     addSvgText(svg, `${index}–<${index + 1} mi`, {
-      x: plotLeft - 10,
-      y: centerY + 3.5,
-      "text-anchor": "end",
+      x: compact ? plotLeft : plotLeft - 10,
+      y: centerY + (compact ? 2 : 3.5),
+      "text-anchor": compact ? "start" : "end",
       class: "chart-city-label",
     });
     const rect = svgElement("rect", {
       x: plotLeft,
-      y: centerY - 7,
+      y: centerY + (compact ? 16 : -7),
       width: barWidth,
       height: 14,
       rx: 3,
-      class: "chart-bar-distance",
+      class: `chart-bar-distance${count === maximum ? " is-leader" : ""}`,
     });
     const tooltip = svgElement("title");
     tooltip.textContent = `${index} to under ${index + 1} miles: ${integer.format(count)} qualifying sales`;
     rect.append(tooltip);
     svg.append(rect);
     addSvgText(svg, integer.format(count), {
-      x: plotLeft + barWidth + 7,
-      y: centerY + 3.5,
+      x: compact ? width - 8 : plotLeft + barWidth + 7,
+      y: centerY + (compact ? 19 : 3.5),
+      "text-anchor": compact ? "end" : "start",
       class: "chart-value-label",
     });
   });
-  addSvgText(svg, "Qualifying sales", {
+  addSvgText(svg, "Qualifying sales (count)", {
     x: plotLeft + plotWidth / 2,
     y: height - 4,
     "text-anchor": "middle",
@@ -1995,12 +2148,13 @@ function renderQ2Chart(cities) {
 
 function renderSlopeChart(cities) {
   const container = document.getElementById("q3-slope");
-  const width = 860;
-  const rowGap = 25;
+  const compact = compactChartLayout();
+  const width = compact ? 360 : 860;
+  const rowGap = compact ? 22 : 25;
   const top = 45;
   const height = top + rowGap * cities.length + 18;
-  const leftX = 250;
-  const rightX = 575;
+  const leftX = compact ? 176 : 250;
+  const rightX = compact ? 270 : 575;
   const svg = svgElement("svg", {
     viewBox: `0 0 ${width} ${height}`,
     role: "img",
@@ -2021,21 +2175,30 @@ function renderSlopeChart(cities) {
   cities.forEach((city) => {
     const leftY = top + (city.q3_rank_all - 1) * rowGap;
     const rightY = top + (city.q3_rank_valid - 1) * rowGap;
-    const color = city.q3_rank_change < 0 ? "#357a64" : city.q3_rank_change > 0 ? "#bd5b62" : "#b7adca";
+    const movement = city.q3_rank_change < 0 ? "up" : city.q3_rank_change > 0 ? "down" : "steady";
     svg.append(svgElement("path", {
       d: `M ${leftX} ${leftY} C ${leftX + 90} ${leftY}, ${rightX - 90} ${rightY}, ${rightX} ${rightY}`,
-      class: "slope-line",
-      stroke: color,
+      class: `slope-line slope-line-${movement}`,
     }));
-    svg.append(svgElement("circle", { cx: leftX, cy: leftY, r: 3.2, fill: color, class: "slope-dot" }));
-    svg.append(svgElement("circle", { cx: rightX, cy: rightY, r: 3.2, fill: color, class: "slope-dot" }));
+    svg.append(svgElement("circle", { cx: leftX, cy: leftY, r: 3.2, class: `slope-dot slope-dot-${movement}` }));
+    svg.append(svgElement("circle", { cx: rightX, cy: rightY, r: 3.2, class: `slope-dot slope-dot-${movement}` }));
 
     const leftLabel = svgElement("text", { x: leftX - 9, y: leftY + 3.5, "text-anchor": "end", class: "slope-label" });
     leftLabel.textContent = `#${city.q3_rank_all}  ${city.label}`;
     svg.append(leftLabel);
-    const rightLabel = svgElement("text", { x: rightX + 9, y: rightY + 3.5, class: "slope-label" });
-    rightLabel.textContent = `#${city.q3_rank_valid}  ${city.label}`;
+    const rightLabel = svgElement("text", {
+      x: rightX + 9,
+      y: rightY + 3.5,
+      class: "slope-label",
+    });
+    rightLabel.textContent = compact ? `#${city.q3_rank_valid}` : `#${city.q3_rank_valid}  ${city.label}`;
     svg.append(rightLabel);
+  });
+  addSvgText(svg, "Mean-price rank (1 = highest)", {
+    x: (leftX + rightX) / 2,
+    y: height - 4,
+    "text-anchor": "middle",
+    class: "chart-axis-title",
   });
   container.replaceChildren(svg);
 }
@@ -2068,6 +2231,7 @@ async function loadAnalysis() {
     ) {
       throw new Error("the analysis file has an unexpected format");
     }
+    loadedAnalysis = analysis;
     interactiveSales = analysis.interactive_sales;
     document.getElementById("q1-table").replaceChildren();
     document.getElementById("q2-table").replaceChildren();
@@ -2091,7 +2255,28 @@ async function loadAnalysis() {
   }
 }
 
+function refreshChartsForViewport() {
+  if (!loadedAnalysis) return;
+  fillQ1(loadedAnalysis.cities);
+  fillQ2(loadedAnalysis.cities);
+  fillQ3(loadedAnalysis.cities);
+  fillQ4(loadedAnalysis.campus_areas);
+  fillQ5(loadedAnalysis.campus_areas);
+  fillQ6(loadedAnalysis.campus_areas);
+  applyExploreFilters();
+  updateQ7();
+  updateQ8();
+  updateQ9();
+  updateQ10();
+}
+
 retryButton.addEventListener("click", loadAnalysis);
+window.matchMedia("(max-width: 560px)").addEventListener("change", () => {
+  refreshChartsForViewport();
+});
+document.querySelectorAll(".chart-frame, .slope-frame").forEach((frame) => {
+  frame.setAttribute("tabindex", "0");
+});
 initializeTheme();
 bindInteractiveControls();
 bindExploreControls();

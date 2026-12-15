@@ -42,7 +42,7 @@ Explore filters do not affect Q1–Q6 or the independent Q7–Q10 controls. Ther
 
 - **Location comparison:** choose two distinct cities or two distinct campus areas. Both use valid-price sales and share Explore's year, bedroom, price, living-area, and basement filters. The Explore city and campus filters are intentionally excluded so they cannot make the two sides inconsistent. Records with missing living-area values are excluded, matching Explore.
 - **Sortable location statistics:** the table uses the same grouping and shared filter scope as the comparison. Every column can be sorted in either direction with keyboard-accessible header buttons; on small screens the table becomes labeled stacked rows.
-- **Theme and responsive layout:** the existing purple-and-lavender light theme remains the default. The accessible dark-mode toggle saves the preference in browser storage. Comparison cards stack on phones, while chart and existing table overflow is contained within their own regions.
+- **Theme and responsive layout:** the existing purple-and-lavender light theme remains the default. The accessible dark-mode toggle saves the preference in browser storage. Comparison cards stack on phones; charts use compact label-above-bar layouts on narrow screens, and wider SVG charts scroll within their own frames instead of widening the page.
 - **Data & Methods:** source citation, data-derived record/city/campus totals, valid-price scope, city and campus definitions, days-on-market formula, and missing/invalid date handling are in the existing Insights tab.
 
 ## Tools we used
