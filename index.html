@@ -542,22 +542,29 @@
         <div class="placeholder-grid insight-grid">
           <article class="surface-card insight-card" aria-labelledby="p1-title">
             <span class="reserved-label">P1 · DATA QUALITY</span>
+            <p class="insight-question">How did a data-quality problem affect the analysis, and how did you handle it?</p>
             <h3 id="p1-title">Extreme sale prices reshape the Athens average</h3>
             <p class="insight-essay">Athens, Georgia makes the effect of extreme prices easy to see. Using every recorded Athens sale, the original CSV contains <strong>2,814</strong> sales. Their mean sale price is <strong>$491,376.90</strong>, while their median is <strong>$370,000</strong>. The mean is therefore about <strong>32.8046%</strong> above the median, a much larger gap than the median alone suggests. The source-reported $81,510,000 sale is the largest value, with three more Athens sales above $5 million.</p>
             <p class="insight-essay">Applying the project’s inclusive <strong>$10,000–$5,000,000</strong> price rule leaves <strong>2,805</strong> sales. The mean falls to <strong>$455,638.72</strong>, a <strong>7.2731% decrease</strong>, but the median stays <strong>$370,000</strong>. The change excludes nine Athens sales: five below $10,000 and four above $5 million.</p>
             <p class="insight-essay">Outliers affect the mean more because it uses every value in the arithmetic sum, so an unusually large sale adds substantially to the total. The median instead represents the middle ordered observation, so a few extreme values cannot move it unless they reach the center of the distribution. This is why the median is useful for a typical sale and the mean is sensitive to the upper tail.</p>
-            <div class="insight-comparison" role="table" aria-label="Athens sale statistics before and after the price rule">
-              <div class="insight-comparison-head" role="row">
-                <span role="columnheader">Athens measure</span><span role="columnheader">Before rule</span><span role="columnheader">After rule</span>
-              </div>
-              <div role="row"><span role="rowheader">Sales</span><strong role="cell">2,814</strong><strong role="cell">2,805</strong></div>
-              <div role="row"><span role="rowheader">Mean</span><strong role="cell">$491,376.90</strong><strong role="cell">$455,638.72</strong></div>
-              <div role="row"><span role="rowheader">Median</span><strong role="cell">$370,000</strong><strong role="cell">$370,000</strong></div>
+            <div class="insight-comparison-wrap">
+              <table class="insight-comparison">
+                <caption>Athens sale statistics before and after the price rule</caption>
+                <thead>
+                  <tr><th scope="col">Athens measure</th><th scope="col">Before rule</th><th scope="col">After rule</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Sales</th><td class="numeric">2,814</td><td class="numeric">2,805</td></tr>
+                  <tr><th scope="row">Mean</th><td class="numeric">$491,376.90</td><td class="numeric">$455,638.72</td></tr>
+                  <tr><th scope="row">Median</th><td class="numeric">$370,000</td><td class="numeric">$370,000</td></tr>
+                </tbody>
+              </table>
             </div>
             <p class="insight-essay insight-conclusion">The $10,000–$5,000,000 rule is an explicit analysis scope decision, not proof that all nine excluded Athens sales are wrong. It makes the summary consistently comparable across questions and keeps implausible low and high reported prices from dominating averages; the excluded source records still remain in the original dataset and in analyses that do not apply the rule.</p>
           </article>
           <article class="surface-card insight-card" aria-labelledby="p2-title">
             <span class="reserved-label">P2 · WORKING WITH A CODING AGENT</span>
+            <p class="insight-question">How was using a coding agent different from performing the analysis with pandas or SQL in Jupyter Notebook, and which method do you prefer?</p>
             <h3 id="p2-title">Copilot accelerated the build, not the need for verification</h3>
             <p class="insight-essay">Using GitHub Copilot felt most productive when I described a website feature in plain English. It helped build the four-tab layout and implement Q1–Q10, charts, comparison cards, filters, map selections, sliders, shareable links, and a responsive mobile experience. That was faster than hand-writing all of the HTML, CSS, and JavaScript myself. I reviewed Copilot’s outputs and tested the interface interactions, including filters, map selections, sliders, URL sharing, and the layouts on small screens.</p>
             <p class="insight-essay">My experience during Step 4B made the need for independent checking especially clear. Copilot introduced an additional date-validation rule for Q8, and I identified the difference. I compared the analysis against <code>origin/main</code>, documented the change, and retained the rule because it correctly rejects impossible normalized dates. The exercise showed that a coding agent can change code in ways that look reasonable but need evidence-based review.</p>
